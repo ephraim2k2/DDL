@@ -655,7 +655,7 @@ export default function AdminPortalPage() {
         {/* Left Editorial Photo Panel */}
         <div
           data-login-animate
-          className="lg:col-span-5 xl:col-span-6 relative overflow-hidden bg-[#181B20] p-8 sm:p-12 text-white flex flex-col justify-between min-h-[260px] lg:min-h-screen"
+          className="lg:col-span-5 xl:col-span-6 relative overflow-hidden bg-[#111214] p-8 sm:p-12 text-white flex flex-col justify-between min-h-[260px] lg:min-h-screen"
         >
           <Image
             src="/images/ddl-hero-community.jpg"
@@ -663,11 +663,11 @@ export default function AdminPortalPage() {
             fill
             priority
             sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-center opacity-75"
+            className="object-cover object-center opacity-55"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1216]/90 via-[#0F1216]/30 to-[#0F1216]/45"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111214]/95 via-[#111214]/55 to-[#2DB5E8]/70"
           />
 
           <div className="relative z-10 flex items-center gap-3">
