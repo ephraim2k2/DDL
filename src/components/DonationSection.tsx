@@ -25,6 +25,46 @@ interface DonationSectionProps {
 }
 
 const NGN_PRESETS = [5000, 10000, 25000, 50000, 100000];
+const DONOR_PROFILES_STORAGE_KEY = "ddl_donor_profiles_v1";
+
+function normalizePhoneKey(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("234") && digits.length >= 13) {
+    return digits.slice(3);
+  }
+  if (digits.startsWith("0") && digits.length === 11) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+function saveLocalDonorProfile(phone: string, name: string, email: string) {
+  if (typeof window === "undefined") return;
+  const key = normalizePhoneKey(phone);
+  if (key.length < 10 || !name.trim() || !email.trim()) return;
+  try {
+    const raw = window.localStorage.getItem(DONOR_PROFILES_STORAGE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, { name: string; email: string }>) : {};
+    map[key] = { name: name.trim(), email: email.trim() };
+    window.localStorage.setItem(DONOR_PROFILES_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function readLocalDonorProfile(phone: string): { name: string; email: string } | null {
+  if (typeof window === "undefined") return null;
+  const key = normalizePhoneKey(phone);
+  if (key.length < 10) return null;
+  try {
+    const raw = window.localStorage.getItem(DONOR_PROFILES_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, { name: string; email: string }>;
+    return map[key] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export function DonationSection({
   selectedProjectId,
@@ -35,6 +75,7 @@ export function DonationSection({
   const [donorName, setDonorName] = useState<string>("");
   const [donorEmail, setDonorEmail] = useState<string>("");
   const [donorPhone, setDonorPhone] = useState<string>("");
+  const [donorAutoFilled, setDonorAutoFilled] = useState<boolean>(false);
   const [dedication, setDedication] = useState<string>("");
   const fallbackProjects = useSyncExternalStore(
     subscribePortalStore,
@@ -64,6 +105,59 @@ export function DonationSection({
       active = false;
     };
   }, []);
+
+  const handleDonorPhoneChange = (nextPhone: string) => {
+    setDonorPhone(nextPhone);
+    const key = normalizePhoneKey(nextPhone);
+    if (key.length < 10) {
+      setDonorAutoFilled(false);
+      return;
+    }
+
+    const localMatch = readLocalDonorProfile(nextPhone);
+    if (localMatch) {
+      setDonorName((prev) => prev || localMatch.name);
+      setDonorEmail((prev) => prev || localMatch.email);
+      setDonorAutoFilled(true);
+    } else {
+      setDonorAutoFilled(false);
+    }
+  };
+
+  useEffect(() => {
+    const key = normalizePhoneKey(donorPhone);
+    if (key.length < 10 || readLocalDonorProfile(donorPhone)) {
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/donations/lookup?phone=${encodeURIComponent(donorPhone.trim())}`
+        );
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          found?: boolean;
+          donorName?: string;
+          donorEmail?: string;
+        };
+        if (active && data.found && data.donorName && data.donorEmail) {
+          setDonorName((prev) => prev || data.donorName || "");
+          setDonorEmail((prev) => prev || data.donorEmail || "");
+          setDonorAutoFilled(true);
+          saveLocalDonorProfile(donorPhone, data.donorName, data.donorEmail);
+        }
+      } catch {
+        // Ignore lookup failures
+      }
+    }, 350);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [donorPhone]);
 
   const projects = apiProjects ?? fallbackProjects;
   const [submitting, setSubmitting] = useState(false);
@@ -207,6 +301,9 @@ export function DonationSection({
         return;
       }
 
+      if (donorPhone.trim()) {
+        saveLocalDonorProfile(donorPhone, donorName, donorEmail);
+      }
       window.location.assign(data.authorizationUrl);
     } catch {
       setSubmitError(
@@ -469,6 +566,34 @@ export function DonationSection({
                   </div>
                 </div>
 
+                {/* WhatsApp / Phone Number (First — auto-fills returning donors) */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="donor-phone"
+                    className="block text-sm font-medium text-white"
+                  >
+                    WhatsApp / Phone Number{" "}
+                    <span className="text-xs font-normal text-white/65">
+                      (Optional — auto-fills your details if you&apos;ve donated before)
+                    </span>
+                  </label>
+                  <input
+                    id="donor-phone"
+                    name="donorPhone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={donorPhone}
+                    onChange={(e) => handleDonorPhoneChange(e.target.value)}
+                    placeholder="+234 803 000 0000"
+                    className="w-full min-h-[48px] rounded-xl border border-white/20 bg-white/5 px-3.5 py-2.5 text-base text-white placeholder:text-white/45 focus:border-[#93C5FD] focus:outline-none"
+                  />
+                  {donorAutoFilled && (
+                    <p className="text-xs text-[#93C5FD]">
+                      Welcome back — your name and email were filled from your previous donation.
+                    </p>
+                  )}
+                </div>
+
                 {/* Donor Name & Email */}
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div className="space-y-1.5">
@@ -535,29 +660,6 @@ export function DonationSection({
                       </span>
                     </div>
                   </div>
-                </div>
-
-                {/* WhatsApp / Phone Number for Receipt */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="donor-phone"
-                    className="block text-sm font-medium text-white"
-                  >
-                    WhatsApp / Phone Number{" "}
-                    <span className="text-xs font-normal text-white/65">
-                      (Optional — for WhatsApp receipt)
-                    </span>
-                  </label>
-                  <input
-                    id="donor-phone"
-                    name="donorPhone"
-                    type="tel"
-                    autoComplete="tel"
-                    value={donorPhone}
-                    onChange={(e) => setDonorPhone(e.target.value)}
-                    placeholder="+234 803 000 0000"
-                    className="w-full min-h-[48px] rounded-xl border border-white/20 bg-white/5 px-3.5 py-2.5 text-base text-white placeholder:text-white/45 focus:border-[#93C5FD] focus:outline-none"
-                  />
                 </div>
 
                 {/* Optional Prayer Intention / Dedication */}
