@@ -196,6 +196,7 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
                       alt={slide.title}
                       fill
                       priority={idx === 0}
+                      loading={idx === 0 ? "eager" : "lazy"}
                       aria-hidden={!isActive}
                       sizes="(min-width: 1024px) 42vw, 100vw"
                       className={`object-cover object-top transition-[opacity,transform] duration-700 ease-out will-change-transform ${
