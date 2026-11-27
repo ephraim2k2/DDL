@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
 
-  const limited = checkRateLimit(
+  const limited = await checkRateLimit(
     `upload:${getClientIp(request)}`,
     20,
     10 * 60 * 1000

@@ -11,7 +11,7 @@ function maskEmail(email: string): string {
 }
 
 export async function GET(request: Request) {
-  const limited = checkRateLimit(
+  const limited = await checkRateLimit(
     `verify:${getClientIp(request)}`,
     15,
     10 * 60 * 1000

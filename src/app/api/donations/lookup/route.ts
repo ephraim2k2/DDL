@@ -6,7 +6,7 @@ import {
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function GET(request: Request) {
-  const limited = checkRateLimit(
+  const limited = await checkRateLimit(
     `donor-lookup:${getClientIp(request)}`,
     25,
     15 * 60 * 1000

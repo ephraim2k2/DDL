@@ -16,7 +16,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const limited = checkRateLimit(
+  const limited = await checkRateLimit(
     `contact:${getClientIp(request)}`,
     5,
     10 * 60 * 1000

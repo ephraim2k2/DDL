@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const limited = checkRateLimit(
+  const limited = await checkRateLimit(
     `donate:${getClientIp(request)}`,
     100,
     10 * 60 * 1000
