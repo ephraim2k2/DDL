@@ -105,11 +105,9 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
     if (heroPaused) return;
     const timer = setInterval(() => {
       setHeroIdx((prev) => (prev + 1) % HERO_STORY_SLIDES.length);
-    }, 5500);
+    }, 6500);
     return () => clearInterval(timer);
   }, [heroPaused]);
-
-  const currentHero = HERO_STORY_SLIDES[heroIdx] ?? HERO_STORY_SLIDES[0];
 
   useEffect(() => {
     if (paused || slides.length <= 1) return;
@@ -177,22 +175,32 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
           </div>
 
           <div className="relative z-10 mt-auto space-y-4 pt-8">
-            <div key={currentHero.id} className="ddl-slide-enter space-y-3">
-              <h1
-                data-gsap="hero-stagger"
-                className="text-3xl sm:text-4xl lg:text-[2.85rem] font-bold leading-[1.08] tracking-tight text-white"
-              >
-                <span className="text-[#2DB5E8]">{currentHero.accent}</span>
-                <br />
-                {currentHero.headline}
-              </h1>
+            <div data-gsap="hero-stagger" className="grid grid-cols-1">
+              {HERO_STORY_SLIDES.map((story, idx) => {
+                const isActive = idx === heroIdx;
+                const HeadingTag = isActive ? "h1" : "p";
+                return (
+                  <div
+                    key={story.id}
+                    aria-hidden={!isActive}
+                    className={`[grid-area:1/1] space-y-3 transition-[opacity,transform] duration-700 ease-out will-change-[opacity,transform] ${
+                      isActive
+                        ? "opacity-100 translate-y-0"
+                        : "opacity-0 translate-y-2 pointer-events-none select-none"
+                    }`}
+                  >
+                    <HeadingTag className="text-3xl sm:text-4xl lg:text-[2.85rem] font-bold leading-[1.08] tracking-tight text-white">
+                      <span className="text-[#2DB5E8]">{story.accent}</span>
+                      <br />
+                      {story.headline}
+                    </HeadingTag>
 
-              <p
-                data-gsap="hero-stagger"
-                className="max-w-md text-sm sm:text-base leading-relaxed text-white/85"
-              >
-                {currentHero.subtitle}
-              </p>
+                    <p className="max-w-md text-sm sm:text-base leading-relaxed text-white/85">
+                      {story.subtitle}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
 
             <div data-gsap="hero-stagger" className="pt-1 flex flex-wrap items-center gap-3">
