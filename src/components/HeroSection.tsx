@@ -23,6 +23,48 @@ interface HeroSectionProps {
   onSelectProjectForDonation?: (projectId: string) => void;
 }
 
+interface HeroStorySlide {
+  id: string;
+  accent: string;
+  headline: string;
+  subtitle: string;
+  image: string;
+  imageAlt: string;
+}
+
+const HERO_STORY_SLIDES: HeroStorySlide[] = [
+  {
+    id: "together",
+    accent: "Together, We",
+    headline: "Can Change Lives.",
+    subtitle:
+      "One act of love can feed a child, heal a mother, and restore a family's hope.",
+    image: "/images/ddl-hero-community.jpg",
+    imageAlt:
+      "Smiling Nigerian women holding clean water filtration buckets provided through Daughters of Divine Love outreach",
+  },
+  {
+    id: "small-gift",
+    accent: "₦1,000 Is Not Too Small",
+    headline: "to Donate.",
+    subtitle:
+      "What feels small to you can put a warm meal in a child's hands or bring medicine to a rural clinic today.",
+    image: "/images/ddl-hero-children.jpg",
+    imageAlt:
+      "Children smiling at a Daughters of Divine Love school and community outreach",
+  },
+  {
+    id: "miracle",
+    accent: "Your Kindness",
+    headline: "Is Someone's Miracle.",
+    subtitle:
+      "Behind every school desk, hospital bed, and clean well is a compassionate heart who chose to care.",
+    image: "/images/ddl-hospital-visit.jpg",
+    imageAlt:
+      "Sisters of the Daughters of Divine Love comforting patients during a hospital outreach visit",
+  },
+];
+
 export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
   const fallbackProjects = useSyncExternalStore(
     subscribePortalStore,
@@ -30,6 +72,8 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
     getServerProjects
   );
   const [apiProjects, setApiProjects] = useState<SliderProject[] | null>(null);
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -69,6 +113,16 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
   const currentSlide = slides[safeIdx];
 
   useEffect(() => {
+    if (heroPaused) return;
+    const timer = setInterval(() => {
+      setHeroIdx((prev) => (prev + 1) % HERO_STORY_SLIDES.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [heroPaused]);
+
+  const currentHero = HERO_STORY_SLIDES[heroIdx] ?? HERO_STORY_SLIDES[0];
+
+  useEffect(() => {
     if (paused || slides.length <= 1) return;
     const timer = setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % slides.length);
@@ -86,49 +140,90 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
 
   return (
     <section id="home" className="bg-[#111214] text-white">
-      <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 lg:min-h-[calc(100svh-6.25rem)]">
-        {/* Left 50%: Moody Documentary Photo + Split Headline */}
-        <div className="lg:col-span-6 relative min-h-[calc(100svh-6.25rem)] lg:min-h-0 flex flex-col justify-between p-8 sm:p-12 lg:p-14 overflow-hidden">
-          <Image
-            src="/images/ddl-hero-community.jpg"
-            alt="Smiling Nigerian women holding clean water filtration buckets provided through Daughters of Divine Love outreach"
-            fill
-            priority
-            data-gsap="hero-ken-burns"
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-center grayscale contrast-110 opacity-45 will-change-transform"
-          />
+      <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 lg:min-h-[500px]">
+        {/* Left 50%: Moody Documentary Photo + Emotional Rotating Headline */}
+        <div
+          onMouseEnter={() => setHeroPaused(true)}
+          onMouseLeave={() => setHeroPaused(false)}
+          className="lg:col-span-6 relative min-h-[360px] lg:min-h-0 flex flex-col justify-between p-6 sm:p-8 lg:p-10 overflow-hidden"
+        >
+          {HERO_STORY_SLIDES.map((story, idx) => {
+            const isActive = idx === heroIdx;
+            return (
+              <Image
+                key={story.id}
+                src={story.image}
+                alt={story.imageAlt}
+                fill
+                priority={idx === 0}
+                loading={idx === 0 ? "eager" : "lazy"}
+                aria-hidden={!isActive}
+                data-gsap={idx === 0 ? "hero-ken-burns" : undefined}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className={`object-cover object-center grayscale contrast-110 transition-opacity duration-700 ease-out will-change-transform ${
+                  isActive ? "opacity-45" : "opacity-0 pointer-events-none"
+                }`}
+              />
+            );
+          })}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111214] via-[#111214]/55 to-[#111214]/40"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111214] via-[#111214]/60 to-[#111214]/40"
           />
 
-          <p
-            data-gsap="hero-stagger"
-            className="relative z-10 text-xs font-semibold uppercase tracking-[0.16em] text-white/70"
-          >
-            Founded July 16, 1969 • Pontifical Congregation
-          </p>
-
-          <div className="relative z-10 mt-auto space-y-5 pt-16">
-            <h1
-              data-gsap="hero-stagger"
-              className="text-4xl sm:text-5xl lg:text-[3.35rem] font-bold leading-[1.08] tracking-tight text-white"
-            >
-              <span className="text-[#2DB5E8]">Together, We</span>
-              <br />
-              Can Change Lives.
-            </h1>
-
+          <div className="relative z-10 flex items-center justify-between gap-4">
             <p
               data-gsap="hero-stagger"
-              className="max-w-md text-sm sm:text-base leading-relaxed text-white/85"
+              className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70"
             >
-              One act of love can feed a child, heal a mother, and restore a
-              family&apos;s hope.
+              Founded July 16, 1969 • Pontifical Congregation
             </p>
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Mission story slides">
+              {HERO_STORY_SLIDES.map((story, idx) => (
+                <button
+                  key={story.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === heroIdx}
+                  aria-label={`Show slide ${idx + 1}: ${story.accent} ${story.headline}`}
+                  onClick={() => setHeroIdx(idx)}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === heroIdx
+                      ? "w-6 bg-[#2DB5E8]"
+                      : "w-2 bg-white/35 hover:bg-white/60"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
 
-            <div data-gsap="hero-stagger" className="pt-1 flex flex-wrap gap-3">
+          <div className="relative z-10 mt-auto space-y-4 pt-8">
+            <div key={currentHero.id} className="ddl-slide-enter space-y-3">
+              <h1
+                data-gsap="hero-stagger"
+                className="text-3xl sm:text-4xl lg:text-[2.85rem] font-bold leading-[1.08] tracking-tight text-white"
+              >
+                <span className="text-[#2DB5E8]">{currentHero.accent}</span>
+                <br />
+                {currentHero.headline}
+              </h1>
+
+              <p
+                data-gsap="hero-stagger"
+                className="max-w-md text-sm sm:text-base leading-relaxed text-white/85"
+              >
+                {currentHero.subtitle}
+              </p>
+            </div>
+
+            <div data-gsap="hero-stagger" className="pt-1 flex flex-wrap items-center gap-3">
+              <a
+                href="#donate"
+                className="inline-flex items-center gap-2 rounded-full bg-[#2DB5E8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+              >
+                <span>Donate Now</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
               <a
                 href="#heritage"
                 className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-white/15"
@@ -141,7 +236,7 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
         </div>
 
         {/* Right 50%: DDL Logo Blue Panel + Editorial Project Showcase */}
-        <div className="lg:col-span-6 bg-[#004080] p-6 sm:p-8 lg:p-8 flex flex-col justify-between gap-4 text-white">
+        <div className="lg:col-span-6 bg-[#004080] p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-3 text-white">
           <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-3">
             <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
               Active Missions
@@ -186,7 +281,7 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
               onMouseLeave={() => setPaused(false)}
               className="flex flex-1 flex-col gap-4"
             >
-              <div className="relative min-h-[280px] sm:min-h-[340px] lg:min-h-[360px] flex-1 w-full overflow-hidden rounded-xl bg-[#002B5C]">
+              <div className="relative h-[200px] sm:h-[230px] lg:h-[240px] w-full overflow-hidden rounded-xl bg-[#002B5C]">
                 {slides.map((slide, idx) => {
                   const isActive = idx === safeIdx;
                   return (
