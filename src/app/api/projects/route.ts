@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
-import { readPortalDb, writePortalDb } from "@/lib/serverDb";
+import {
+  deleteProjectById,
+  insertProject,
+  listProjects,
+  updateProjectById,
+} from "@/lib/projectsDb";
 import type { AdminProject } from "@/components/admin/adminMockData";
 
 export async function GET(request: Request) {
@@ -12,11 +17,7 @@ export async function GET(request: Request) {
     if (auth.error) return auth.error;
   }
 
-  const db = await readPortalDb();
-  const projects = publishedOnly
-    ? db.projects.filter((p) => p.status === "Published")
-    : db.projects;
-
+  const projects = await listProjects(publishedOnly);
   return NextResponse.json({ projects });
 }
 
@@ -33,7 +34,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = await readPortalDb();
     const created: AdminProject = {
       id: `adm-proj-${Date.now()}`,
       title: body.title.trim(),
@@ -51,9 +51,7 @@ export async function POST(request: Request) {
         : {}),
     };
 
-    db.projects = [created, ...db.projects];
-    await writePortalDb(db);
-
+    await insertProject(created);
     return NextResponse.json({ project: created }, { status: 201 });
   } catch {
     return NextResponse.json(
@@ -78,15 +76,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const db = await readPortalDb();
-    const index = db.projects.findIndex((p) => p.id === body.id);
-    if (index === -1) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
-
-    const existing = db.projects[index];
-    db.projects[index] = {
-      ...existing,
+    const updated = await updateProjectById(body.id, {
       ...(typeof body.title === "string" && body.title.trim()
         ? { title: body.title.trim().slice(0, 160) }
         : {}),
@@ -118,10 +108,13 @@ export async function PATCH(request: Request) {
       ...(typeof body.payoutAccountId === "string"
         ? { payoutAccountId: body.payoutAccountId.trim() || undefined }
         : {}),
-    };
-    await writePortalDb(db);
+    });
 
-    return NextResponse.json({ project: db.projects[index] });
+    if (!updated) {
+      return NextResponse.json({ error: "Project not found." }, { status: 404 });
+    }
+
+    return NextResponse.json({ project: updated });
   } catch {
     return NextResponse.json(
       { error: "Invalid request payload." },
@@ -144,14 +137,11 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const db = await readPortalDb();
-    const before = db.projects.length;
-    db.projects = db.projects.filter((p) => p.id !== id);
-    if (db.projects.length === before) {
+    const deleted = await deleteProjectById(id);
+    if (!deleted) {
       return NextResponse.json({ error: "Project not found." }, { status: 404 });
     }
 
-    await writePortalDb(db);
     return NextResponse.json({ deleted: id });
   } catch {
     return NextResponse.json(

@@ -10,7 +10,7 @@ import {
   mapPaystackChannel,
   type PaystackTransactionData,
 } from "@/lib/paystack";
-import { readPortalDb, writePortalDb } from "@/lib/serverDb";
+import { creditProjectRaisedAtomic } from "@/lib/projectsDb";
 import { isWhatsAppConfigured, sendWhatsAppReceipt } from "@/lib/whatsapp";
 
 export interface FinalizeDonationResult {
@@ -18,20 +18,6 @@ export interface FinalizeDonationResult {
   statusCode: number;
   donation?: AdminDonation;
   error?: string;
-}
-
-async function creditMatchingProject(projectTitle: string, amountNgn: number) {
-  const db = await readPortalDb();
-  const projectIdx = db.projects.findIndex(
-    (p) => p.title.toLowerCase() === projectTitle.toLowerCase()
-  );
-  if (projectIdx !== -1) {
-    db.projects[projectIdx] = {
-      ...db.projects[projectIdx],
-      raisedNgn: db.projects[projectIdx].raisedNgn + amountNgn,
-    };
-    await writePortalDb(db);
-  }
 }
 
 /**
@@ -136,7 +122,7 @@ export async function finalizePaystackDonation(
     }
 
     await insertDonation(renewal);
-    await creditMatchingProject(renewal.projectTitle, renewal.amount);
+    await creditProjectRaisedAtomic(renewal.projectTitle, renewal.amount);
     return { ok: true, statusCode: 200, donation: renewal };
   }
 
@@ -160,7 +146,7 @@ export async function finalizePaystackDonation(
       return { ok: true, statusCode: 200, donation: latest ?? existing };
     }
 
-    await creditMatchingProject(existing.projectTitle, existing.amount);
+    await creditProjectRaisedAtomic(existing.projectTitle, existing.amount);
 
     if (updated.donorPhone && isWhatsAppConfigured()) {
       const waResult = await sendWhatsAppReceipt(updated);

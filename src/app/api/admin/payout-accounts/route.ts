@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { clearPayoutAccountFromProjects } from "@/lib/projectsDb";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
 import type { PayoutAccount } from "@/components/admin/adminMockData";
 import {
@@ -258,10 +259,7 @@ export async function DELETE(request: Request) {
   }
 
   db.payoutAccounts = filtered;
-  db.projects = db.projects.map((p) =>
-    p.payoutAccountId === id ? { ...p, payoutAccountId: undefined } : p
-  );
-
   await writePortalDb(db);
+  await clearPayoutAccountFromProjects(id);
   return NextResponse.json({ payoutAccounts: db.payoutAccounts });
 }

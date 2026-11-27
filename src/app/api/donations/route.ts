@@ -6,6 +6,7 @@ import {
   queryDonations,
   updateDonationById,
 } from "@/lib/donationsDb";
+import { findProjectByTitle } from "@/lib/projectsDb";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
 import type { AdminDonation } from "@/components/admin/adminMockData";
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const limited = checkRateLimit(
     `donate:${getClientIp(request)}`,
-    10,
+    100,
     10 * 60 * 1000
   );
   if (limited) return limited;
@@ -97,10 +98,10 @@ export async function POST(request: Request) {
     const projectTitle =
       body.projectTitle?.trim() || "General Apostolic & Emergency Relief Fund";
 
-    const db = await readPortalDb();
-    const matchedProject = db.projects.find(
-      (p) => p.title.toLowerCase() === projectTitle.toLowerCase()
-    );
+    const [db, matchedProject] = await Promise.all([
+      readPortalDb(),
+      findProjectByTitle(projectTitle),
+    ]);
     const payoutAccounts = db.payoutAccounts ?? [];
     const targetPayoutAccount =
       (matchedProject?.payoutAccountId
