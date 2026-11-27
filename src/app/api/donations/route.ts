@@ -1,0 +1,195 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/adminAuth";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { readPortalDb, writePortalDb } from "@/lib/serverDb";
+import type { AdminDonation } from "@/components/admin/adminMockData";
+import {
+  initializePaystackTransaction,
+  isPaystackConfigured,
+} from "@/lib/paystack";
+
+export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  const db = await readPortalDb();
+  return NextResponse.json({ donations: db.donations });
+}
+
+export async function POST(request: Request) {
+  const limited = checkRateLimit(
+    `donate:${getClientIp(request)}`,
+    10,
+    10 * 60 * 1000
+  );
+  if (limited) return limited;
+
+  try {
+    const body = (await request.json()) as {
+      donorName?: string;
+      donorEmail?: string;
+      donorPhone?: string;
+      projectTitle?: string;
+      frequency?: "once" | "monthly";
+      dedication?: string;
+      amount?: number;
+    };
+
+    const donorName = body.donorName?.trim() || "";
+    const donorEmail = body.donorEmail?.trim().toLowerCase() || "";
+    const donorPhone = body.donorPhone
+      ? body.donorPhone.replace(/[^\d+\s()-]/g, "").trim().slice(0, 30)
+      : "";
+    const amount = Number(body.amount);
+
+    if (
+      !donorName ||
+      donorName.length > 120 ||
+      !donorEmail ||
+      donorEmail.length > 180 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail) ||
+      !Number.isFinite(amount) ||
+      amount < 100 ||
+      amount > 100_000_000
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Valid donor name, email address, and NGN amount (₦100 – ₦100,000,000) are required.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!isPaystackConfigured()) {
+      return NextResponse.json(
+        {
+          code: "PAYSTACK_NOT_CONFIGURED",
+          error:
+            "Online payment service is temporarily unavailable. Please try again later.",
+        },
+        { status: 503 }
+      );
+    }
+
+    const refId = `DDL-NGN-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
+    const projectTitle =
+      body.projectTitle?.trim() || "General Apostolic & Emergency Relief Fund";
+
+    const db = await readPortalDb();
+    const matchedProject = db.projects.find(
+      (p) => p.title.toLowerCase() === projectTitle.toLowerCase()
+    );
+    const payoutAccounts = db.payoutAccounts ?? [];
+    const targetPayoutAccount =
+      (matchedProject?.payoutAccountId
+        ? payoutAccounts.find((a) => a.id === matchedProject.payoutAccountId)
+        : undefined) || payoutAccounts.find((a) => a.isDefault);
+
+    const origin =
+      request.headers.get("origin") ||
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      "http://localhost:3005";
+    const callbackUrl = `${origin.replace(/\/$/, "")}/?payment_ref=${encodeURIComponent(refId)}#donate`;
+
+    const paystack = await initializePaystackTransaction({
+      email: donorEmail,
+      amountNgn: amount,
+      reference: refId,
+      callbackUrl,
+      subaccount: targetPayoutAccount?.subaccountCode || undefined,
+      metadata: {
+        donorName,
+        donorPhone: donorPhone || undefined,
+        projectTitle,
+        frequency: body.frequency === "monthly" ? "monthly" : "once",
+        dedication: body.dedication?.trim() || undefined,
+        payoutAccountLabel: targetPayoutAccount?.label || undefined,
+      },
+    });
+
+    const record: AdminDonation = {
+      id: refId,
+      date: new Date().toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      donorName,
+      donorEmail,
+      ...(donorPhone ? { donorPhone } : {}),
+      projectTitle,
+      channel: "Paystack Card",
+      currency: "NGN",
+      amount,
+      status: "Pending Verification",
+      receiptSent: false,
+      ...(targetPayoutAccount
+        ? {
+            payoutAccountId: targetPayoutAccount.id,
+            payoutAccountLabel: `${targetPayoutAccount.label} (${targetPayoutAccount.bankName} · ${targetPayoutAccount.accountNumber.slice(-4)})`,
+          }
+        : {}),
+    };
+
+    db.donations = [record, ...db.donations];
+    await writePortalDb(db);
+
+    return NextResponse.json(
+      {
+        donation: record,
+        authorizationUrl: paystack.authorizationUrl,
+        reference: paystack.reference,
+      },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to initialize donation. Please try again." },
+      { status: 400 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  try {
+    const body = (await request.json()) as {
+      id?: string;
+      status?: "Verified" | "Pending Verification";
+      receiptSent?: boolean;
+    };
+
+    if (!body.id) {
+      return NextResponse.json(
+        { error: "Donation id is required." },
+        { status: 400 }
+      );
+    }
+
+    const db = await readPortalDb();
+    const idx = db.donations.findIndex((d) => d.id === body.id);
+    if (idx === -1) {
+      return NextResponse.json(
+        { error: "Donation not found." },
+        { status: 404 }
+      );
+    }
+
+    if (body.status) db.donations[idx].status = body.status;
+    if (typeof body.receiptSent === "boolean") {
+      db.donations[idx].receiptSent = body.receiptSent;
+    }
+
+    await writePortalDb(db);
+    return NextResponse.json({ donation: db.donations[idx] });
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid update payload." },
+      { status: 400 }
+    );
+  }
+}

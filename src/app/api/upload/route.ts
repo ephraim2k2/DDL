@@ -1,0 +1,146 @@
+import { NextRequest, NextResponse } from "next/server";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { requireAdmin } from "@/lib/adminAuth";
+
+const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
+
+function matchesImageMagicBytes(buf: Buffer, ext: string): boolean {
+  if (buf.length < 12) return false;
+  if (ext === ".jpg") {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === ".png") {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    );
+  }
+  if (ext === ".gif") {
+    return (
+      buf[0] === 0x47 &&
+      buf[1] === 0x49 &&
+      buf[2] === 0x46 &&
+      buf[3] === 0x38
+    );
+  }
+  if (ext === ".webp") {
+    return (
+      buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buf.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  return false;
+}
+
+const ALLOWED_TYPES: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+};
+
+const EXT_TO_MIME: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
+
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  try {
+    const formData = await request.formData();
+    const file = formData.get("file");
+
+    if (!file || !(file instanceof File)) {
+      return NextResponse.json(
+        { error: "Image file is required in 'file' field." },
+        { status: 400 }
+      );
+    }
+
+    const ext = ALLOWED_TYPES[file.type];
+    if (!ext) {
+      return NextResponse.json(
+        { error: "Only JPG, PNG, WebP, or GIF images are supported." },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json(
+        { error: "Image size must be 5 MB or smaller." },
+        { status: 400 }
+      );
+    }
+
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+
+    if (!matchesImageMagicBytes(buffer, ext)) {
+      return NextResponse.json(
+        { error: "File content does not match the declared image format." },
+        { status: 400 }
+      );
+    }
+
+    await mkdir(UPLOAD_DIR, { recursive: true });
+    const filename = `proj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
+    await writeFile(path.join(UPLOAD_DIR, filename), buffer);
+
+    return NextResponse.json(
+      { url: `/api/upload?file=${encodeURIComponent(filename)}` },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      { error: "Failed to upload image." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const fileParam = request.nextUrl.searchParams.get("file");
+  if (!fileParam) {
+    return NextResponse.json(
+      { error: "Missing 'file' query parameter." },
+      { status: 400 }
+    );
+  }
+
+  const safeName = path.basename(fileParam);
+  if (!/^[a-zA-Z0-9._-]+$/.test(safeName)) {
+    return NextResponse.json({ error: "Invalid filename." }, { status: 400 });
+  }
+
+  const ext = path.extname(safeName).toLowerCase();
+  const contentType = EXT_TO_MIME[ext];
+  if (!contentType) {
+    return NextResponse.json(
+      { error: "Unsupported file type." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const data = await readFile(path.join(UPLOAD_DIR, safeName));
+    return new NextResponse(data, {
+      status: 200,
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: "Image not found." }, { status: 404 });
+  }
+}

@@ -1,26 +1,301 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-marian-deep: #111214;
+  --color-marian-card: #18191B;
+  --color-marian-blue: #004080;
+  --color-marian-hover: #002B5C;
+  --color-impact-cyan: #2DB5E8;
+  --color-meadow-green: #8CC63F;
+  --color-surface-white: #FFFFFF;
+  --color-surface-soft: #F7F7F4;
+  --color-warm-gold: #004080;
+  --color-hairline: #E5E7EB;
+  --color-ink-dark: #111214;
+  --color-slate-muted: #525866;
+
+  --font-serif: var(--font-sans), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Dark Obsidian subtle grid texture */
+.bg-ribbed-blue {
+  background-color: #111214;
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+/* Clean architectural divider strip */
+.bg-striped-divider {
+  background-color: #F7F7F4;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #E5E7EB 0px,
+    #E5E7EB 1px,
+    transparent 1px,
+    transparent 12px
+  );
+}
+
+/* High-contrast text selection */
+::selection {
+  background-color: #004080;
+  color: #FFFFFF;
+}
+
+.bg-ribbed-blue ::selection,
+.bg-ribbed-blue::selection {
+  background-color: #004080;
+  color: #FFFFFF;
+}
+
+/* Base focus-visible indicator for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid #004080;
+  outline-offset: 2px;
+}
+
+/* Accessible visually hidden helper */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Native <details> accordion styling & smooth intrinsic-size animation */
+details.ddl-accordion > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.ddl-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.ddl-accordion::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+details.ddl-accordion:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details.ddl-accordion::details-content {
+    transition: block-size 0.28s ease-in-out, content-visibility 0.28s ease-in-out, display 0.28s ease-in-out;
+    transition-behavior: allow-discrete;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Post-interaction form validation (:user-invalid / :user-valid) */
+.ddl-input:user-invalid {
+  border-color: #C94A29;
+  background-color: #FEF5F2;
+}
+
+.ddl-input:user-invalid + .ddl-error-msg {
+  display: flex;
+}
+
+.ddl-input:user-valid {
+  border-color: #004080;
+}
+
+/* Tab underline indicator via border pseudo-element (WCAG 1.4.1 safe, no box-shadow) */
+[role="tab"] {
+  position: relative;
+}
+
+[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  border-block-end: 3px solid #2DB5E8;
+}
+
+[data-admin-root] [role="tab"][aria-selected="true"]::after {
+  border-block-end: none;
+}
+
+[data-admin-root] :focus-visible {
+  outline-color: #2DB5E8;
+}
+
+[data-admin-root] ::selection {
+  background-color: #2DB5E8;
+  color: #FFFFFF;
+}
+
+@media (forced-colors: active) {
+  [role="tab"][aria-selected="true"]::after {
+    border-block-end-color: Highlight;
+  }
+}
+
+/* Admin Stewardship Dashboard Typography (Playfair Display + SF Pro / System UI + Monospace) */
+.admin-theme {
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-theme h1,
+.admin-theme h2 {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.015em;
+}
+
+.admin-theme code,
+.admin-theme .font-mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+/* Top bar recent donations horizontal ticker */
+@keyframes ddl-ticker {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ddl-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ddl-ticker 180s linear infinite;
+}
+
+.ddl-ticker-wrap:hover .ddl-ticker-track,
+.ddl-ticker-wrap:focus-within .ddl-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddl-ticker-track {
+    animation: none;
+  }
+}
+
+/* Hero slider text entrance transition */
+@keyframes ddl-slide-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ddl-slide-enter {
+  animation: ddl-slide-enter 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddl-slide-enter {
+    animation: none;
+  }
+}
+
+/* Admin Dashboard Dark Mode & Website Lighter Blue (#2DB5E8) Accents */
+[data-admin-root][data-admin-dark="true"] {
+  background-color: #111214 !important;
+  color: #f1f5f9 !important;
+  color-scheme: dark;
+}
+
+[data-admin-root][data-admin-dark="true"] header {
+  background-color: #18191b !important;
+  border-color: #27292d !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .bg-\[\#FFFFFF\],
+[data-admin-root][data-admin-dark="true"] .bg-white {
+  background-color: #18191b !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .bg-\[\#FAF8F3\],
+[data-admin-root][data-admin-dark="true"] .bg-\[\#F4F7FA\] {
+  background-color: #111214 !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .border-\[\#DCE3EC\] {
+  border-color: #27292d !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .text-\[\#0F172A\] {
+  color: #f8fafc !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .text-\[\#475569\],
+[data-admin-root][data-admin-dark="true"] .text-\[\#64748B\] {
+  color: #94a3b8 !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .text-\[\#004080\] {
+  color: #2db5e8 !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .hover\:bg-\[\#F4F7FA\]:hover,
+[data-admin-root][data-admin-dark="true"] .hover\:bg-\[\#FAF8F3\]:hover,
+[data-admin-root][data-admin-dark="true"] tbody tr:hover {
+  background-color: #222428 !important;
+}
+
+[data-admin-root][data-admin-dark="true"] .divide-\[\#DCE3EC\] > :not(:last-child) {
+  border-color: #27292d !important;
+}
+
+[data-admin-root][data-admin-dark="true"] input,
+[data-admin-root][data-admin-dark="true"] select,
+[data-admin-root][data-admin-dark="true"] textarea {
+  background-color: #111214 !important;
+  border-color: #2c2f36 !important;
+  color: #f8fafc !important;
+}
+
+@keyframes ddl-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-8deg);
+  }
+  45% {
+    transform: rotate(14deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+
+.ddl-wave {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: ddl-wave 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddl-wave {
+    animation: none;
+  }
 }
