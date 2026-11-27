@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { put } from "@vercel/blob";
 import { requireAdmin } from "@/lib/adminAuth";
 
 const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
@@ -92,8 +93,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await mkdir(UPLOAD_DIR, { recursive: true });
     const filename = `proj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
+
+    if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+      const blob = await put(`projects/${filename}`, buffer, {
+        access: "public",
+        contentType: file.type,
+      });
+      return NextResponse.json({ url: blob.url }, { status: 201 });
+    }
+
+    await mkdir(UPLOAD_DIR, { recursive: true });
     await writeFile(path.join(UPLOAD_DIR, filename), buffer);
 
     return NextResponse.json(
