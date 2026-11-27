@@ -3,11 +3,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { put } from "@vercel/blob";
 import { requireAdmin } from "@/lib/adminAuth";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
+const MAX_DIMENSION_PX = 10_000;
+const DANGEROUS_EXT_RE = /\.(php|phtml|phar|exe|sh|bat|cmd|js|mjs|cjs|html|htm|svg|xml|asp|aspx|jsp)(\.|$)/i;
 
 function matchesImageMagicBytes(buf: Buffer, ext: string): boolean {
-  if (buf.length < 12) return false;
+  if (buf.length < 24) return false;
   if (ext === ".jpg") {
     return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
   }
@@ -16,16 +19,16 @@ function matchesImageMagicBytes(buf: Buffer, ext: string): boolean {
       buf[0] === 0x89 &&
       buf[1] === 0x50 &&
       buf[2] === 0x4e &&
-      buf[3] === 0x47
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
     );
   }
   if (ext === ".gif") {
-    return (
-      buf[0] === 0x47 &&
-      buf[1] === 0x49 &&
-      buf[2] === 0x46 &&
-      buf[3] === 0x38
-    );
+    const header = buf.subarray(0, 6).toString("ascii");
+    return header === "GIF87a" || header === "GIF89a";
   }
   if (ext === ".webp") {
     return (
@@ -34,6 +37,79 @@ function matchesImageMagicBytes(buf: Buffer, ext: string): boolean {
     );
   }
   return false;
+}
+
+function hasEmbeddedScriptOrPhp(buf: Buffer): boolean {
+  const sample = buf.toString("latin1").toLowerCase();
+  return (
+    sample.includes("<?php") ||
+    sample.includes("<script") ||
+    sample.includes("<svg") ||
+    sample.includes("<!doctype html")
+  );
+}
+
+function hasSafeImageDimensions(buf: Buffer, ext: string): boolean {
+  if (ext === ".png") {
+    if (buf.length < 24 || buf.subarray(12, 16).toString("ascii") !== "IHDR") {
+      return false;
+    }
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    return (
+      width > 0 &&
+      height > 0 &&
+      width <= MAX_DIMENSION_PX &&
+      height <= MAX_DIMENSION_PX
+    );
+  }
+  if (ext === ".gif") {
+    const width = buf.readUInt16LE(6);
+    const height = buf.readUInt16LE(8);
+    return (
+      width > 0 &&
+      height > 0 &&
+      width <= MAX_DIMENSION_PX &&
+      height <= MAX_DIMENSION_PX
+    );
+  }
+  if (ext === ".jpg") {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) {
+        i++;
+        continue;
+      }
+      const marker = buf[i + 1];
+      if (marker === 0xd8 || marker === 0xd9 || marker === 0x00) {
+        i += 2;
+        continue;
+      }
+      if (i + 4 >= buf.length) break;
+      const segLen = buf.readUInt16BE(i + 2);
+      if (segLen < 2 || i + 2 + segLen > buf.length) break;
+      if (
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf)
+      ) {
+        if (i + 9 <= buf.length) {
+          const height = buf.readUInt16BE(i + 5);
+          const width = buf.readUInt16BE(i + 7);
+          return (
+            width > 0 &&
+            height > 0 &&
+            width <= MAX_DIMENSION_PX &&
+            height <= MAX_DIMENSION_PX
+          );
+        }
+      }
+      i += 2 + segLen;
+    }
+    return false;
+  }
+  return true;
 }
 
 const ALLOWED_TYPES: Record<string, string> = {
@@ -51,11 +127,18 @@ const EXT_TO_MIME: Record<string, string> = {
   ".gif": "image/gif",
 };
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
+
+  const limited = checkRateLimit(
+    `upload:${getClientIp(request)}`,
+    20,
+    10 * 60 * 1000
+  );
+  if (limited) return limited;
 
   try {
     const formData = await request.formData();
@@ -68,6 +151,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (file.name && DANGEROUS_EXT_RE.test(file.name)) {
+      return NextResponse.json(
+        { error: "Unsupported or unsafe filename." },
+        { status: 400 }
+      );
+    }
+
     const ext = ALLOWED_TYPES[file.type];
     if (!ext) {
       return NextResponse.json(
@@ -76,9 +166,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (file.size > MAX_BYTES) {
+    if (file.size === 0 || file.size > MAX_BYTES) {
       return NextResponse.json(
-        { error: "Image size must be 5 MB or smaller." },
+        { error: "Image size must be between 1 byte and 4 MB." },
         { status: 400 }
       );
     }
@@ -89,6 +179,20 @@ export async function POST(request: NextRequest) {
     if (!matchesImageMagicBytes(buffer, ext)) {
       return NextResponse.json(
         { error: "File content does not match the declared image format." },
+        { status: 400 }
+      );
+    }
+
+    if (!hasSafeImageDimensions(buffer, ext)) {
+      return NextResponse.json(
+        { error: "Invalid or oversized image dimensions." },
+        { status: 400 }
+      );
+    }
+
+    if (hasEmbeddedScriptOrPhp(buffer)) {
+      return NextResponse.json(
+        { error: "Image rejected due to embedded script or markup content." },
         { status: 400 }
       );
     }
@@ -147,6 +251,8 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": contentType,
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": `inline; filename="${safeName}"`,
         "Cache-Control": "public, max-age=31536000, immutable",
       },
     });
