@@ -1606,7 +1606,7 @@ export default function AdminPortalPage() {
                       </button>
                     </div>
                   )}
-                  <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-[#DCE3EC] bg-[#F4F7FA] px-4 py-3 text-center hover:border-[#2DB5E8] transition-colors">
+                  <label className="relative flex cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border border-[#DCE3EC] bg-[#F4F7FA] px-4 py-3 text-center hover:border-[#2DB5E8] transition-colors">
                     <Upload
                       className="h-5 w-5 text-[#2DB5E8]"
                       aria-hidden="true"
@@ -1617,16 +1617,32 @@ export default function AdminPortalPage() {
                         : "Choose Picture to Upload"}
                     </span>
                     <span className="text-[11px] text-[#475569]">
-                      JPG, PNG, WebP, or GIF (max 5 MB)
+                      JPG, PNG, WebP, or GIF (max 4 MB)
                     </span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif"
                       disabled={projUploading}
                       onChange={handleProjectImageUpload}
-                      className="sr-only"
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     />
                   </label>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="d-thumb-url"
+                      className="block text-[11px] font-medium text-[#475569]"
+                    >
+                      Or paste an image URL
+                    </label>
+                    <input
+                      id="d-thumb-url"
+                      type="url"
+                      placeholder="https://..."
+                      value={projThumbnail}
+                      onChange={(e) => setProjThumbnail(e.target.value)}
+                      className="w-full rounded-md border border-[#DCE3EC] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#0F172A]"
+                    />
+                  </div>
                   {projUploadError && (
                     <p
                       role="alert"
