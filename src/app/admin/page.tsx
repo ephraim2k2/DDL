@@ -26,7 +26,6 @@ import {
 import { SettingsView } from "@/components/admin/SettingsView";
 import {
   AlertCircle,
-  ArrowRight,
   Bell,
   BookOpen,
   Check,
@@ -36,13 +35,10 @@ import {
   FolderKanban,
   Landmark,
   LayoutDashboard,
-  Lock,
   LogOut,
-  Mail,
   Menu,
   Moon,
   Settings,
-  ShieldCheck,
   Sun,
   Trash2,
   Upload,
@@ -654,12 +650,12 @@ export default function AdminPortalPage() {
     return (
       <div
         ref={loginRootRef}
-        className="min-h-screen w-full bg-[#F7F7F4] grid grid-cols-1 lg:grid-cols-12"
+        className="min-h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-12"
       >
-        {/* Left Visual Panel (Obsidian Dark + DDL Blue + Mission Photography) */}
+        {/* Left Editorial Photo Panel */}
         <div
           data-login-animate
-          className="lg:col-span-6 relative overflow-hidden bg-[#111214] p-8 sm:p-12 lg:p-16 text-white flex flex-col justify-between min-h-[300px] lg:min-h-screen"
+          className="lg:col-span-5 xl:col-span-6 relative overflow-hidden bg-[#181B20] p-8 sm:p-12 text-white flex flex-col justify-between min-h-[260px] lg:min-h-screen"
         >
           <Image
             src="/images/ddl-hero-community.jpg"
@@ -667,142 +663,101 @@ export default function AdminPortalPage() {
             fill
             priority
             sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-center opacity-55"
+            className="object-cover object-center opacity-75"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111214]/95 via-[#111214]/55 to-[#2DB5E8]/70"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1216]/90 via-[#0F1216]/30 to-[#0F1216]/45"
           />
 
-          {/* Brand Header */}
-          <div className="relative z-10 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Image
-                src="/images/ddl-logo.png"
-                alt="DDL Crest"
-                width={60}
-                height={44}
-                className="h-12 w-auto object-contain"
-              />
-              <span className="rounded-full border border-white/20 bg-[#111214]/60 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-xs">
-                Donation Portal
-              </span>
+          <div className="relative z-10 flex items-center gap-3">
+            <Image
+              src="/images/ddl-logo.png"
+              alt="Daughters of Divine Love Crest"
+              width={48}
+              height={36}
+              className="h-10 w-auto object-contain"
+            />
+            <div className="leading-tight">
+              <p className="text-sm font-semibold tracking-tight text-white">
+                Daughters of Divine Love
+              </p>
+              <p className="text-xs text-white/75">Development Office</p>
             </div>
           </div>
 
-          {/* Hero Statement */}
-          <div className="relative z-10 my-10 lg:my-auto space-y-4 max-w-md">
-            <div className="h-1 w-12 rounded-full bg-[#2DB5E8]" />
-            <h1 className="text-3xl sm:text-4xl xl:text-[44px] font-bold tracking-tight leading-[1.1] text-white !font-sans">
-              Stewardship &amp; mission,{" "}
-              <span className="text-[#2DB5E8]">unified.</span>
+          <div className="relative z-10 mt-12 lg:mt-auto max-w-md space-y-2">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-snug text-white !font-sans">
+              Generalate &amp; Apostolic Projects Portal
             </h1>
             <p className="text-sm leading-relaxed text-white/80">
-              Manage apostolic projects, verify donor contributions, and oversee
-              development office appeals in one secure workspace.
+              Internal workspace for project updates, regional appeals, and donor
+              records.
             </p>
-          </div>
-
-          {/* Bottom Mission Pillars */}
-          <div className="relative z-10 hidden sm:grid grid-cols-3 gap-4 rounded-2xl border border-white/15 bg-[#111214]/70 p-4 backdrop-blur-md">
-            <div>
-              <p className="text-sm font-bold text-white">12 Regions</p>
-              <p className="text-[11px] text-white/70">Nigeria &amp; Diaspora</p>
-            </div>
-            <div className="border-l border-white/15 pl-4">
-              <p className="text-sm font-bold text-[#2DB5E8]">Live Ledger</p>
-              <p className="text-[11px] text-white/70">Verified Donations</p>
-            </div>
-            <div className="border-l border-white/15 pl-4">
-              <p className="text-sm font-bold text-white">Direct Appeals</p>
-              <p className="text-[11px] text-white/70">Project Oversight</p>
-            </div>
           </div>
         </div>
 
-        {/* Right Sign-In Form Panel */}
+        {/* Right Sign-In Panel */}
         <div
           data-login-animate
-          className="lg:col-span-6 p-6 sm:p-10 lg:p-16 flex flex-col justify-between bg-[#F7F7F4] lg:min-h-screen"
+          className="lg:col-span-7 xl:col-span-6 p-6 sm:p-10 lg:p-16 flex flex-col justify-between bg-[#F8FAFC] lg:min-h-screen"
         >
-          <div className="flex items-center justify-between gap-4">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#111214]">
-              <span className="h-2 w-2 rounded-full bg-[#2DB5E8]" />
-              Admin Workspace
-            </span>
+          <div className="flex items-center justify-end">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111214] hover:border-[#2DB5E8] hover:text-[#2DB5E8] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
             >
               <span>Back to website</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="my-auto py-8 w-full max-w-[440px] mx-auto">
-            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-8 sm:p-10 space-y-6">
-              <div className="space-y-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2DB5E8] text-white">
-                  <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#2DB5E8]">
-                    Welcome Back
-                  </p>
-                  <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#111214] !font-sans">
-                    Sign in to Admin Portal
-                  </h2>
-                  <p className="mt-1 text-xs sm:text-sm text-[#525866]">
-                    Enter your Development Office credentials to continue.
-                  </p>
-                </div>
+          <div className="my-auto py-10 w-full max-w-[380px] mx-auto">
+            <div className="space-y-6">
+              <div className="space-y-1.5">
+                <h2 className="text-2xl font-semibold tracking-tight text-[#0F172A] !font-sans">
+                  Sign in
+                </h2>
+                <p className="text-sm text-[#475569]">
+                  Use your Development Office account to continue.
+                </p>
               </div>
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label
                     htmlFor="admin-email"
-                    className="block text-xs font-semibold text-[#111214] mb-1.5"
+                    className="block text-xs font-medium text-[#334155] mb-1.5"
                   >
-                    Email address
+                    Email
                   </label>
-                  <div className="relative">
-                    <Mail
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="admin-email"
-                      name="email"
-                      type="email"
-                      required
-                      autoComplete="username"
-                      enterKeyHint="next"
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      aria-invalid={Boolean(authError)}
-                      aria-describedby={authError ? "admin-auth-error" : undefined}
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full min-h-[48px] rounded-xl border border-[#E5E7EB] bg-[#F7F7F4] pl-10 pr-3.5 py-2.5 text-base sm:text-sm text-[#111214] placeholder:text-[#94A3B8] transition-colors focus:border-[#2DB5E8] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DB5E8]"
-                    />
-                  </div>
+                  <input
+                    id="admin-email"
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="username"
+                    enterKeyHint="next"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-invalid={Boolean(authError)}
+                    aria-describedby={authError ? "admin-auth-error" : undefined}
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="name@ddl.org"
+                    className="w-full min-h-[44px] rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1E6091] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6091]/20"
+                  />
                 </div>
 
                 <div>
                   <label
                     htmlFor="admin-password"
-                    className="block text-xs font-semibold text-[#111214] mb-1.5"
+                    className="block text-xs font-medium text-[#334155] mb-1.5"
                   >
                     Password
                   </label>
                   <div className="relative">
-                    <Lock
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]"
-                      aria-hidden="true"
-                    />
                     <input
                       id="admin-password"
                       name="password"
@@ -814,15 +769,15 @@ export default function AdminPortalPage() {
                       aria-describedby={authError ? "admin-auth-error" : undefined}
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="Enter your password"
-                      className="w-full min-h-[48px] rounded-xl border border-[#E5E7EB] bg-[#F7F7F4] pl-10 pr-12 py-2.5 text-base sm:text-sm text-[#111214] placeholder:text-[#94A3B8] transition-colors focus:border-[#2DB5E8] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DB5E8]"
+                      placeholder="••••••••"
+                      className="w-full min-h-[44px] rounded-lg border border-[#CBD5E1] bg-white pl-3.5 pr-11 py-2.5 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1E6091] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6091]/20"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-pressed={showPassword}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-[#525866] hover:bg-white hover:text-[#111214] focus-visible:outline-2 focus-visible:outline-[#2DB5E8]"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1E6091]"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -838,7 +793,7 @@ export default function AdminPortalPage() {
                     id="admin-auth-error"
                     role="alert"
                     aria-live="polite"
-                    className="flex items-center gap-2 rounded-xl border border-[#F5C6BA] bg-[#FFF5F2] px-3.5 py-2.5 text-xs font-medium text-[#B43C1D]"
+                    className="flex items-center gap-2 rounded-lg border border-[#F5C6BA] bg-[#FFF5F2] px-3 py-2 text-xs font-medium text-[#B43C1D]"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{authError}</span>
@@ -848,18 +803,15 @@ export default function AdminPortalPage() {
                 <button
                   type="submit"
                   disabled={authSubmitting}
-                  className="mt-2 inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#2DB5E8] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DB5E8] disabled:opacity-60"
+                  className="mt-1 inline-flex w-full min-h-[44px] items-center justify-center rounded-lg bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1E293B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F172A] disabled:opacity-60"
                 >
-                  <span>{authSubmitting ? "Signing in..." : "Sign In"}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  {authSubmitting ? "Signing in..." : "Sign in"}
                 </button>
               </form>
             </div>
           </div>
 
-          <p className="text-center text-[11px] text-[#64748B]">
-            Protected by encrypted HTTP-only session authentication · DDL Development Office
-          </p>
+          <div aria-hidden="true" />
         </div>
       </div>
     );
