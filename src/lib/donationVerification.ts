@@ -1,5 +1,12 @@
 import type { AdminDonation } from "@/components/admin/adminMockData";
 import {
+  findDonationById,
+  findLatestDonationByEmail,
+  insertDonation,
+  markDonationVerifiedAtomic,
+  updateDonationById,
+} from "@/lib/donationsDb";
+import {
   mapPaystackChannel,
   type PaystackTransactionData,
 } from "@/lib/paystack";
@@ -11,6 +18,20 @@ export interface FinalizeDonationResult {
   statusCode: number;
   donation?: AdminDonation;
   error?: string;
+}
+
+async function creditMatchingProject(projectTitle: string, amountNgn: number) {
+  const db = await readPortalDb();
+  const projectIdx = db.projects.findIndex(
+    (p) => p.title.toLowerCase() === projectTitle.toLowerCase()
+  );
+  if (projectIdx !== -1) {
+    db.projects[projectIdx] = {
+      ...db.projects[projectIdx],
+      raisedNgn: db.projects[projectIdx].raisedNgn + amountNgn,
+    };
+    await writePortalDb(db);
+  }
 }
 
 /**
@@ -38,9 +59,8 @@ export async function finalizePaystackDonation(
     };
   }
 
-  const db = await readPortalDb();
-  const idx = db.donations.findIndex((d) => d.id === reference);
-  if (idx === -1) {
+  const existing = await findDonationById(reference);
+  if (!existing) {
     // Handle automatic Paystack recurring monthly renewal webhooks
     const hasPlan = Boolean(
       typeof tx.plan === "string" ? tx.plan : tx.plan?.plan_code
@@ -64,8 +84,8 @@ export async function finalizePaystackDonation(
 
     const customerEmail = tx.customer?.email?.trim().toLowerCase() || "";
     const prior = customerEmail
-      ? db.donations.find((d) => d.donorEmail.toLowerCase() === customerEmail)
-      : undefined;
+      ? await findLatestDonationByEmail(customerEmail)
+      : null;
     const metaName =
       typeof tx.metadata?.donorName === "string"
         ? tx.metadata.donorName.trim()
@@ -115,22 +135,11 @@ export async function finalizePaystackDonation(
       }
     }
 
-    db.donations = [renewal, ...db.donations];
-    const projectIdx = db.projects.findIndex(
-      (p) => p.title.toLowerCase() === renewal.projectTitle.toLowerCase()
-    );
-    if (projectIdx !== -1) {
-      db.projects[projectIdx] = {
-        ...db.projects[projectIdx],
-        raisedNgn: db.projects[projectIdx].raisedNgn + renewal.amount,
-      };
-    }
-
-    await writePortalDb(db);
+    await insertDonation(renewal);
+    await creditMatchingProject(renewal.projectTitle, renewal.amount);
     return { ok: true, statusCode: 200, donation: renewal };
   }
 
-  const existing = db.donations[idx];
   const expectedKobo = Math.round(existing.amount * 100);
   if (Number(tx.amount) !== expectedKobo) {
     return {
@@ -141,32 +150,26 @@ export async function finalizePaystackDonation(
   }
 
   if (existing.status !== "Verified") {
-    const updated: AdminDonation = {
-      ...existing,
-      channel: mapPaystackChannel(tx.channel),
-      status: "Verified",
-    };
-    db.donations[idx] = updated;
-
-    const projectIdx = db.projects.findIndex(
-      (p) => p.title.toLowerCase() === existing.projectTitle.toLowerCase()
+    const updated = await markDonationVerifiedAtomic(
+      reference,
+      mapPaystackChannel(tx.channel)
     );
-    if (projectIdx !== -1) {
-      db.projects[projectIdx] = {
-        ...db.projects[projectIdx],
-        raisedNgn: db.projects[projectIdx].raisedNgn + existing.amount,
-      };
+    if (!updated) {
+      // Another concurrent webhook already verified this reference
+      const latest = await findDonationById(reference);
+      return { ok: true, statusCode: 200, donation: latest ?? existing };
     }
+
+    await creditMatchingProject(existing.projectTitle, existing.amount);
 
     if (updated.donorPhone && isWhatsAppConfigured()) {
       const waResult = await sendWhatsAppReceipt(updated);
       if (waResult.sent) {
         updated.receiptSent = true;
-        db.donations[idx] = updated;
+        await updateDonationById(reference, { receiptSent: true });
       }
     }
 
-    await writePortalDb(db);
     return { ok: true, statusCode: 200, donation: updated };
   }
 

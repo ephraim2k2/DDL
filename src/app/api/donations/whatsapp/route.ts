@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
-import { readPortalDb, writePortalDb } from "@/lib/serverDb";
+import { findDonationById, updateDonationById } from "@/lib/donationsDb";
 import {
   formatReceiptText,
   isWhatsAppConfigured,
@@ -22,16 +22,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = await readPortalDb();
-    const idx = db.donations.findIndex((d) => d.id === id);
-    if (idx === -1) {
+    const donation = await findDonationById(id);
+    if (!donation) {
       return NextResponse.json(
         { error: "Donation not found." },
         { status: 404 }
       );
     }
-
-    const donation = db.donations[idx];
     const phone = normalizeWhatsAppPhone(donation.donorPhone);
     if (!phone) {
       return NextResponse.json(
@@ -59,13 +56,16 @@ export async function POST(request: Request) {
       );
     }
 
-    db.donations[idx] = { ...donation, receiptSent: true };
-    await writePortalDb(db);
+    const updated =
+      (await updateDonationById(id, { receiptSent: true })) ?? {
+        ...donation,
+        receiptSent: true,
+      };
 
     return NextResponse.json({
       sent: true,
       mode: "api",
-      donation: db.donations[idx],
+      donation: updated,
     });
   } catch {
     return NextResponse.json(

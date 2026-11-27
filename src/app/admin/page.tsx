@@ -234,7 +234,7 @@ export default function AdminPortalPage() {
         const [projRes, donRes, portalRes, appealRes, contactRes, payoutRes] =
           await Promise.all([
             fetch("/api/projects", { cache: "no-store" }),
-            fetch("/api/donations", { cache: "no-store" }),
+            fetch("/api/donations?page=1&limit=50", { cache: "no-store" }),
             fetch("/api/portal", { cache: "no-store" }),
             fetch("/api/appeals", { cache: "no-store" }),
             fetch("/api/contact", { cache: "no-store" }),

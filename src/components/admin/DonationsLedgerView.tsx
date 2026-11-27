@@ -72,11 +72,21 @@ export function DonationsLedgerView({
   onSendReceipt,
 }: DonationsLedgerViewProps) {
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | "Verified" | "Pending Verification"
   >("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 10;
+  const [serverRows, setServerRows] = useState<AdminDonation[] | null>(null);
+  const [serverTotal, setServerTotal] = useState<number>(0);
+  const [serverTotalPages, setServerTotalPages] = useState<number>(1);
+  const [serverStats, setServerStats] = useState<{
+    verifiedNgn: number;
+    pendingNgn: number;
+  } | null>(null);
+  const [loadingPage, setLoadingPage] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [openMenu, setOpenMenu] = useState<{
     id: string;
     top: number;
@@ -84,6 +94,54 @@ export function DonationsLedgerView({
     openUp: boolean;
   } | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadPage() {
+      setLoadingPage(true);
+      try {
+        const params = new URLSearchParams({
+          page: String(currentPage),
+          limit: String(PAGE_SIZE),
+          status: statusFilter,
+        });
+        if (debouncedSearch) {
+          params.set("search", debouncedSearch);
+        }
+        const res = await fetch(`/api/donations?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          donations?: AdminDonation[];
+          total?: number;
+          totalPages?: number;
+          stats?: { verifiedNgn: number; pendingNgn: number };
+        };
+        if (active && Array.isArray(data.donations)) {
+          setServerRows(data.donations);
+          setServerTotal(data.total ?? data.donations.length);
+          setServerTotalPages(Math.max(1, data.totalPages ?? 1));
+          if (data.stats) setServerStats(data.stats);
+        }
+      } catch {
+        // Fallback to prop rows on offline/error
+      } finally {
+        if (active) setLoadingPage(false);
+      }
+    }
+    void loadPage();
+    return () => {
+      active = false;
+    };
+  }, [currentPage, statusFilter, debouncedSearch, donations]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -110,31 +168,45 @@ export function DonationsLedgerView({
     };
   }, [openMenu]);
 
+  const paginatedDonations = serverRows ?? [];
   const activeMenuDonation = openMenu
-    ? donations.find((d) => d.id === openMenu.id) ?? null
+    ? paginatedDonations.find((d) => d.id === openMenu.id) ??
+      donations.find((d) => d.id === openMenu.id) ??
+      null
     : null;
 
-  const filtered = donations.filter((d) => {
-    const matchesStatus = statusFilter === "ALL" || d.status === statusFilter;
-    const matchesSearch =
-      !search.trim() ||
-      d.donorName.toLowerCase().includes(search.toLowerCase()) ||
-      d.id.toLowerCase().includes(search.toLowerCase());
-    return matchesStatus && matchesSearch;
-  });
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalCount = serverRows !== null ? serverTotal : donations.length;
+  const totalPages = serverRows !== null ? serverTotalPages : 1;
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * PAGE_SIZE;
-  const paginatedDonations = filtered.slice(startIdx, startIdx + PAGE_SIZE);
 
-  const verifiedNgn = donations
-    .filter((d) => d.currency === "NGN" && d.status === "Verified")
-    .reduce((sum, d) => sum + d.amount, 0);
+  const verifiedNgn =
+    serverStats?.verifiedNgn ??
+    donations
+      .filter((d) => d.currency === "NGN" && d.status === "Verified")
+      .reduce((sum, d) => sum + d.amount, 0);
 
-  const pendingNgn = donations
-    .filter((d) => d.currency === "NGN" && d.status === "Pending Verification")
-    .reduce((sum, d) => sum + d.amount, 0);
+  const pendingNgn =
+    serverStats?.pendingNgn ??
+    donations
+      .filter((d) => d.currency === "NGN" && d.status === "Pending Verification")
+      .reduce((sum, d) => sum + d.amount, 0);
+
+  const pageNumbers = (() => {
+    const pages: (number | "ellipsis")[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (safePage > 3) pages.push("ellipsis");
+    const start = Math.max(2, safePage - 1);
+    const end = Math.min(totalPages - 1, safePage + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (safePage < totalPages - 2) pages.push("ellipsis");
+    pages.push(totalPages);
+    return pages;
+  })();
 
   return (
     <div className="space-y-6">
@@ -198,14 +270,36 @@ export function DonationsLedgerView({
 
         <button
           type="button"
-          onClick={() => {
-            void exportDonationsToXlsx(filtered);
+          onClick={async () => {
+            setExporting(true);
+            try {
+              const params = new URLSearchParams({
+                page: "1",
+                limit: "10000",
+                status: statusFilter,
+              });
+              if (debouncedSearch) {
+                params.set("search", debouncedSearch);
+              }
+              const res = await fetch(`/api/donations?${params.toString()}`, {
+                cache: "no-store",
+              });
+              if (!res.ok) return;
+              const data = (await res.json()) as {
+                donations?: AdminDonation[];
+              };
+              if (data.donations && data.donations.length > 0) {
+                await exportDonationsToXlsx(data.donations);
+              }
+            } finally {
+              setExporting(false);
+            }
           }}
-          disabled={filtered.length === 0}
+          disabled={totalCount === 0 || exporting}
           className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#DCE3EC] bg-[#FFFFFF] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] hover:border-[#2DB5E8] hover:text-[#2DB5E8] disabled:opacity-45 transition-colors"
         >
           <Download className="h-4 w-4" aria-hidden="true" />
-          <span>Export Excel</span>
+          <span>{exporting ? "Exporting..." : "Export Excel"}</span>
         </button>
       </div>
 
@@ -321,50 +415,63 @@ export function DonationsLedgerView({
         {/* Pagination Footer */}
         <div className="border-t border-[#DCE3EC] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#FFFFFF]">
           <p className="text-xs text-[#475569] tabular-nums">
-            Showing{" "}
-            <span className="font-semibold text-[#0F172A]">
-              {filtered.length === 0 ? 0 : startIdx + 1}
-            </span>
-            –
-            <span className="font-semibold text-[#0F172A]">
-              {Math.min(startIdx + PAGE_SIZE, filtered.length)}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-[#0F172A]">
-              {filtered.length}
-            </span>{" "}
-            donations
+            {loadingPage ? (
+              "Loading donations..."
+            ) : (
+              <>
+                Showing{" "}
+                <span className="font-semibold text-[#0F172A]">
+                  {totalCount === 0 ? 0 : startIdx + 1}
+                </span>
+                –
+                <span className="font-semibold text-[#0F172A]">
+                  {Math.min(startIdx + PAGE_SIZE, totalCount)}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-[#0F172A]">
+                  {totalCount}
+                </span>{" "}
+                donations
+              </>
+            )}
           </p>
 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              disabled={safePage <= 1}
+              disabled={safePage <= 1 || loadingPage}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               className="rounded-full border border-[#DCE3EC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2DB5E8] disabled:opacity-45"
             >
               Previous
             </button>
-            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-              (pageNum) => (
+            {pageNumbers.map((item, idx) =>
+              item === "ellipsis" ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="px-1.5 text-xs text-[#64748B]"
+                >
+                  …
+                </span>
+              ) : (
                 <button
-                  key={pageNum}
+                  key={item}
                   type="button"
-                  aria-current={pageNum === safePage ? "page" : undefined}
-                  onClick={() => setCurrentPage(pageNum)}
+                  aria-current={item === safePage ? "page" : undefined}
+                  onClick={() => setCurrentPage(item)}
                   className={`h-7 min-w-[28px] rounded-full px-2 text-xs font-semibold tabular-nums transition-colors ${
-                    pageNum === safePage
+                    item === safePage
                       ? "bg-[#2DB5E8] text-white"
                       : "border border-[#DCE3EC] bg-[#FFFFFF] text-[#475569] hover:border-[#2DB5E8] hover:text-[#0F172A]"
                   }`}
                 >
-                  {pageNum}
+                  {item}
                 </button>
               )
             )}
             <button
               type="button"
-              disabled={safePage >= totalPages}
+              disabled={safePage >= totalPages || loadingPage}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               className="rounded-full border border-[#DCE3EC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2DB5E8] disabled:opacity-45"
             >

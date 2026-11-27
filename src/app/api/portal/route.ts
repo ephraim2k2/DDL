@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PROJECT_CATEGORIES } from "@/data/ddlData";
 import { requireAdmin } from "@/lib/adminAuth";
+import { getRecentVerifiedDonations } from "@/lib/donationsDb";
 import { readPortalDb, writePortalDb, type PortalDatabase } from "@/lib/serverDb";
 
 const DEFAULT_CATEGORIES = PROJECT_CATEGORIES.filter((c) => c !== "All");
@@ -20,17 +21,17 @@ function maskDonorNumber(rawPhone: string | undefined, fallbackId: string): stri
 }
 
 export async function GET() {
-  const db = await readPortalDb();
-  const recentDonations = db.donations
-    .filter((d) => d.status === "Verified")
-    .slice(0, 10)
-    .map((d) => ({
-      id: d.id,
-      donorName: maskDonorNumber(d.donorPhone, d.id),
-      amount: d.amount,
-      currency: d.currency,
-      projectTitle: d.projectTitle,
-    }));
+  const [db, verifiedList] = await Promise.all([
+    readPortalDb(),
+    getRecentVerifiedDonations(10),
+  ]);
+  const recentDonations = verifiedList.map((d) => ({
+    id: d.id,
+    donorName: maskDonorNumber(d.donorPhone, d.id),
+    amount: d.amount,
+    currency: d.currency,
+    projectTitle: d.projectTitle,
+  }));
 
   const categories =
     Array.isArray(db.categories) && db.categories.length > 0

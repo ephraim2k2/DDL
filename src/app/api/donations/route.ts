@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import {
+  insertDonation,
+  queryDonations,
+  updateDonationById,
+} from "@/lib/donationsDb";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
 import type { AdminDonation } from "@/components/admin/adminMockData";
@@ -10,12 +15,26 @@ import {
   isPaystackConfigured,
 } from "@/lib/paystack";
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
 
-  const db = await readPortalDb();
-  return NextResponse.json({ donations: db.donations });
+  const { searchParams } = new URL(request.url);
+  const hasPagination =
+    searchParams.has("page") ||
+    searchParams.has("limit") ||
+    searchParams.has("status") ||
+    searchParams.has("search");
+
+  const page = Number(searchParams.get("page") || 1);
+  const limit = hasPagination
+    ? Number(searchParams.get("limit") || 10)
+    : 5000;
+  const status = searchParams.get("status") || "ALL";
+  const search = searchParams.get("search") || "";
+
+  const result = await queryDonations({ page, limit, status, search });
+  return NextResponse.json(result);
 }
 
 export async function POST(request: Request) {
@@ -106,6 +125,7 @@ export async function POST(request: Request) {
           ...(db.paystackPlans ?? {}),
           [planKey]: planCode,
         };
+        await writePortalDb(db);
       }
     }
 
@@ -156,8 +176,7 @@ export async function POST(request: Request) {
         : {}),
     };
 
-    db.donations = [record, ...db.donations];
-    await writePortalDb(db);
+    await insertDonation(record);
 
     return NextResponse.json(
       {
@@ -193,22 +212,18 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const db = await readPortalDb();
-    const idx = db.donations.findIndex((d) => d.id === body.id);
-    if (idx === -1) {
+    const updated = await updateDonationById(body.id, {
+      status: body.status,
+      receiptSent: body.receiptSent,
+    });
+    if (!updated) {
       return NextResponse.json(
         { error: "Donation not found." },
         { status: 404 }
       );
     }
 
-    if (body.status) db.donations[idx].status = body.status;
-    if (typeof body.receiptSent === "boolean") {
-      db.donations[idx].receiptSent = body.receiptSent;
-    }
-
-    await writePortalDb(db);
-    return NextResponse.json({ donation: db.donations[idx] });
+    return NextResponse.json({ donation: updated });
   } catch {
     return NextResponse.json(
       { error: "Invalid update payload." },
