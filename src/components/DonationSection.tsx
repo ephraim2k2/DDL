@@ -350,7 +350,7 @@ export function DonationSection({
                     id="giving-form-title"
                     className="text-2xl font-medium tracking-tight text-white"
                   >
-                    Make a Gift
+                    Make a Donation
                   </h3>
                   <span className="rounded-full border border-white/20 bg-white/5 px-3.5 py-1 text-xs font-semibold text-white/90">
                     NGN ₦
