@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { GsapMotionProvider } from "@/components/GsapMotionProvider";
+import { DonationModal } from "@/components/DonationModal";
 
 const UrgentAppealBanner = dynamic(() =>
   import("@/components/UrgentAppealBanner").then((m) => m.UrgentAppealBanner)
@@ -41,11 +42,13 @@ export default function HomePage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
     "retirement-home-generalate"
   );
+  const [donateModalOpen, setDonateModalOpen] = useState(false);
 
-  const handleSelectProjectForDonation = (projectId: string) => {
-    setSelectedProjectId(projectId);
-    const donateEl = document.getElementById("donate");
-    donateEl?.scrollIntoView({ behavior: "smooth" });
+  const handleOpenDonationModal = (projectId?: string) => {
+    if (projectId) {
+      setSelectedProjectId(projectId);
+    }
+    setDonateModalOpen(true);
   };
 
   return (
@@ -57,23 +60,24 @@ export default function HomePage() {
         Skip to main content
       </a>
 
-      <Navbar />
+      <Navbar onDonateClick={() => handleOpenDonationModal()} />
 
       <main id="main-content" className="flex-1">
         <HeroSection
-          onSelectProjectForDonation={handleSelectProjectForDonation}
+          onDonateClick={() => handleOpenDonationModal()}
+          onSelectProjectForDonation={handleOpenDonationModal}
         />
 
         <UrgentAppealBanner
           onContributeClick={() =>
-            handleSelectProjectForDonation("retirement-home-generalate")
+            handleOpenDonationModal("retirement-home-generalate")
           }
         />
 
-        <ImpactStrip />
+        <ImpactStrip onDonateClick={() => handleOpenDonationModal()} />
 
         <ProjectsPortfolio
-          onSelectProjectForDonation={handleSelectProjectForDonation}
+          onSelectProjectForDonation={handleOpenDonationModal}
         />
 
         <AboutStatements />
@@ -92,7 +96,14 @@ export default function HomePage() {
         <ContactSection />
       </main>
 
-      <Footer />
+      <Footer onDonateClick={() => handleOpenDonationModal()} />
+
+      <DonationModal
+        open={donateModalOpen}
+        onClose={() => setDonateModalOpen(false)}
+        selectedProjectId={selectedProjectId}
+        onProjectChange={setSelectedProjectId}
+      />
     </GsapMotionProvider>
   );
 }

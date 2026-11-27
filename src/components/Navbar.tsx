@@ -21,7 +21,7 @@ const NAV_LINKS = [
   { label: "Contact", href: "#contact" },
 ];
 
-export function Navbar() {
+export function Navbar({ onDonateClick }: { onDonateClick?: () => void }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [recentDonations, setRecentDonations] = useState<
     RecentDonorTickerItem[]
@@ -127,12 +127,22 @@ export function Navbar() {
 
           {/* Right CTA + Mobile Toggle */}
           <div className="flex items-center gap-2">
-            <a
-              href="#donate"
-              className="inline-flex items-center rounded-full bg-[#2DB5E8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
-            >
-              Donate Now
-            </a>
+            {onDonateClick ? (
+              <button
+                type="button"
+                onClick={onDonateClick}
+                className="inline-flex items-center rounded-full bg-[#2DB5E8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+              >
+                Donate Now
+              </button>
+            ) : (
+              <a
+                href="#donate"
+                className="inline-flex items-center rounded-full bg-[#2DB5E8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+              >
+                Donate Now
+              </a>
+            )}
 
             <button
               type="button"

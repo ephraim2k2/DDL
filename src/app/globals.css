@@ -209,6 +209,17 @@ details.ddl-accordion:not([open])::details-content {
   }
 }
 
+dialog.ddl-donation-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ddl-donation-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(17, 18, 20, 0.72);
+  backdrop-filter: blur(4px);
+}
+
 /* Admin Dashboard Dark Mode & Website Lighter Blue (#2DB5E8) Accents */
 [data-admin-root][data-admin-dark="true"] {
   background-color: #111214 !important;

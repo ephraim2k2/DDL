@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUp, Mail, MapPin, Phone } from "lucide-react";
 
-export function Footer() {
+export function Footer({ onDonateClick }: { onDonateClick?: () => void }) {
   return (
     <footer className="bg-[#111214] text-white">
       {/* Sky Cyan Pre-Footer CTA Band matching Reference Design */}
@@ -16,12 +16,22 @@ export function Footer() {
               “Generous Loving Response to Divine Love Incarnate.”
             </h2>
           </div>
-          <a
-            href="#donate"
-            className="shrink-0 inline-flex items-center rounded-full bg-[#111214] px-6 py-3 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#27292D]"
-          >
-            Support Our Mission
-          </a>
+          {onDonateClick ? (
+            <button
+              type="button"
+              onClick={onDonateClick}
+              className="shrink-0 inline-flex items-center rounded-full bg-[#111214] px-6 py-3 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#27292D]"
+            >
+              Support Our Mission
+            </button>
+          ) : (
+            <a
+              href="#donate"
+              className="shrink-0 inline-flex items-center rounded-full bg-[#111214] px-6 py-3 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#27292D]"
+            >
+              Support Our Mission
+            </a>
+          )}
         </div>
       </div>
 

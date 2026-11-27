@@ -20,6 +20,7 @@ interface SliderProject {
 }
 
 interface HeroSectionProps {
+  onDonateClick?: () => void;
   onSelectProjectForDonation?: (projectId: string) => void;
 }
 
@@ -54,7 +55,10 @@ const HERO_STORY_SLIDES: HeroStorySlide[] = [
   },
 ];
 
-export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
+export function HeroSection({
+  onDonateClick,
+  onSelectProjectForDonation,
+}: HeroSectionProps) {
   const fallbackProjects = useSyncExternalStore(
     subscribePortalStore,
     getStoredProjects,
@@ -204,13 +208,24 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
             </div>
 
             <div data-gsap="hero-stagger" className="pt-1 flex flex-wrap items-center gap-3">
-              <a
-                href="#donate"
-                className="inline-flex items-center gap-2 rounded-full bg-[#2DB5E8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
-              >
-                <span>Donate Now</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              {onDonateClick ? (
+                <button
+                  type="button"
+                  onClick={onDonateClick}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#2DB5E8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+                >
+                  <span>Donate Now</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <a
+                  href="#donate"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#2DB5E8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+                >
+                  <span>Donate Now</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
               <a
                 href="#heritage"
                 className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-white/15"

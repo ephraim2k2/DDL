@@ -19,7 +19,7 @@ const STEWARDSHIP_NOTES = [
   },
 ];
 
-export function ImpactStrip() {
+export function ImpactStrip({ onDonateClick }: { onDonateClick?: () => void }) {
   return (
     <section
       aria-label="Congregational Impact and Stewardship"
@@ -35,12 +35,22 @@ export function ImpactStrip() {
             Empowering Communities Through Kindness and Care.
           </h2>
           <div className="pt-1">
-            <a
-              href="#donate"
-              className="inline-flex items-center rounded-full bg-[#2DB5E8] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
-            >
-              Support Our Work
-            </a>
+            {onDonateClick ? (
+              <button
+                type="button"
+                onClick={onDonateClick}
+                className="inline-flex items-center rounded-full bg-[#2DB5E8] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+              >
+                Support Our Work
+              </button>
+            ) : (
+              <a
+                href="#donate"
+                className="inline-flex items-center rounded-full bg-[#2DB5E8] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+              >
+                Support Our Work
+              </a>
+            )}
           </div>
         </div>
 
@@ -102,12 +112,22 @@ export function ImpactStrip() {
             </div>
 
             <div>
-              <a
-                href="#donate"
-                className="inline-flex items-center rounded-full bg-[#2DB5E8] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
-              >
-                Donate Now →
-              </a>
+              {onDonateClick ? (
+                <button
+                  type="button"
+                  onClick={onDonateClick}
+                  className="inline-flex items-center rounded-full bg-[#2DB5E8] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+                >
+                  Donate Now →
+                </button>
+              ) : (
+                <a
+                  href="#donate"
+                  className="inline-flex items-center rounded-full bg-[#2DB5E8] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#1B9ED0]"
+                >
+                  Donate Now →
+                </a>
+              )}
             </div>
           </div>
 
