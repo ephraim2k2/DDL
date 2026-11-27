@@ -1,9 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { neon } from "@neondatabase/serverless";
 import { put } from "@vercel/blob";
 import { requireAdmin } from "@/lib/adminAuth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+
+function getNeonSql() {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) return null;
+  return neon(url);
+}
+
+let uploadsTableReady: Promise<void> | null = null;
+
+async function ensureUploadsTable() {
+  const sql = getNeonSql();
+  if (!sql) return null;
+
+  if (!uploadsTableReady) {
+    uploadsTableReady = (async () => {
+      await sql`
+        CREATE TABLE IF NOT EXISTS uploaded_images (
+          filename TEXT PRIMARY KEY,
+          content_type TEXT NOT NULL,
+          data_base64 TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+    })().catch((err) => {
+      uploadsTableReady = null;
+      throw err;
+    });
+  }
+
+  await uploadsTableReady;
+  return sql;
+}
 
 const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
 const MAX_DIMENSION_PX = 10_000;
@@ -207,6 +240,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ url: blob.url }, { status: 201 });
     }
 
+    const sql = await ensureUploadsTable();
+    if (sql) {
+      await sql`
+        INSERT INTO uploaded_images (filename, content_type, data_base64)
+        VALUES (${filename}, ${file.type}, ${buffer.toString("base64")})
+        ON CONFLICT (filename) DO UPDATE
+        SET content_type = EXCLUDED.content_type, data_base64 = EXCLUDED.data_base64
+      `;
+      return NextResponse.json(
+        { url: `/api/upload?file=${encodeURIComponent(filename)}` },
+        { status: 201 }
+      );
+    }
+
     await mkdir(UPLOAD_DIR, { recursive: true });
     await writeFile(path.join(UPLOAD_DIR, filename), buffer);
 
@@ -246,6 +293,29 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const sql = await ensureUploadsTable();
+    if (sql) {
+      const rows = (await sql`
+        SELECT content_type, data_base64
+        FROM uploaded_images
+        WHERE filename = ${safeName}
+        LIMIT 1
+      `) as Array<{ content_type: string; data_base64: string }>;
+
+      if (rows[0]?.data_base64) {
+        const data = Buffer.from(rows[0].data_base64, "base64");
+        return new NextResponse(data, {
+          status: 200,
+          headers: {
+            "Content-Type": rows[0].content_type || contentType,
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": `inline; filename="${safeName}"`,
+            "Cache-Control": "public, max-age=31536000, immutable",
+          },
+        });
+      }
+    }
+
     const data = await readFile(path.join(UPLOAD_DIR, safeName));
     return new NextResponse(data, {
       status: 200,
