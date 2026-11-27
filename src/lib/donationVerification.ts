@@ -41,11 +41,93 @@ export async function finalizePaystackDonation(
   const db = await readPortalDb();
   const idx = db.donations.findIndex((d) => d.id === reference);
   if (idx === -1) {
-    return {
-      ok: false,
-      statusCode: 404,
-      error: "Donation reference not found.",
+    // Handle automatic Paystack recurring monthly renewal webhooks
+    const hasPlan = Boolean(
+      typeof tx.plan === "string" ? tx.plan : tx.plan?.plan_code
+    );
+    if (!hasPlan) {
+      return {
+        ok: false,
+        statusCode: 404,
+        error: "Donation reference not found.",
+      };
+    }
+
+    const amountNgn = Math.round(Number(tx.amount) / 100);
+    if (!Number.isFinite(amountNgn) || amountNgn <= 0) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: "Invalid recurring payment amount.",
+      };
+    }
+
+    const customerEmail = tx.customer?.email?.trim().toLowerCase() || "";
+    const prior = customerEmail
+      ? db.donations.find((d) => d.donorEmail.toLowerCase() === customerEmail)
+      : undefined;
+    const metaName =
+      typeof tx.metadata?.donorName === "string"
+        ? tx.metadata.donorName.trim()
+        : "";
+    const metaProject =
+      typeof tx.metadata?.projectTitle === "string"
+        ? tx.metadata.projectTitle.trim()
+        : "";
+    const metaPhone =
+      typeof tx.metadata?.donorPhone === "string"
+        ? tx.metadata.donorPhone.trim()
+        : "";
+
+    const renewal: AdminDonation = {
+      id: reference,
+      date: new Date().toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      donorName: metaName || prior?.donorName || customerEmail || "Monthly Partner",
+      donorEmail: customerEmail || prior?.donorEmail || "",
+      ...(metaPhone || prior?.donorPhone
+        ? { donorPhone: metaPhone || prior?.donorPhone }
+        : {}),
+      projectTitle:
+        metaProject ||
+        prior?.projectTitle ||
+        "General Apostolic & Emergency Relief Fund",
+      channel: mapPaystackChannel(tx.channel),
+      currency: "NGN",
+      amount: amountNgn,
+      status: "Verified",
+      receiptSent: false,
+      ...(prior?.payoutAccountId
+        ? {
+            payoutAccountId: prior.payoutAccountId,
+            payoutAccountLabel: prior.payoutAccountLabel,
+          }
+        : {}),
     };
+
+    if (renewal.donorPhone && isWhatsAppConfigured()) {
+      const waResult = await sendWhatsAppReceipt(renewal);
+      if (waResult.sent) {
+        renewal.receiptSent = true;
+      }
+    }
+
+    db.donations = [renewal, ...db.donations];
+    const projectIdx = db.projects.findIndex(
+      (p) => p.title.toLowerCase() === renewal.projectTitle.toLowerCase()
+    );
+    if (projectIdx !== -1) {
+      db.projects[projectIdx] = {
+        ...db.projects[projectIdx],
+        raisedNgn: db.projects[projectIdx].raisedNgn + renewal.amount,
+      };
+    }
+
+    await writePortalDb(db);
+    return { ok: true, statusCode: 200, donation: renewal };
   }
 
   const existing = db.donations[idx];

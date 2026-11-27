@@ -11,8 +11,11 @@ export interface PaystackTransactionData {
   currency: string;
   channel?: string;
   paid_at?: string;
+  plan?: string | { plan_code?: string; name?: string };
   customer?: {
     email?: string;
+    first_name?: string;
+    last_name?: string;
   };
   metadata?: Record<string, unknown>;
 }
@@ -47,6 +50,7 @@ export async function initializePaystackTransaction(params: {
   reference: string;
   callbackUrl: string;
   subaccount?: string;
+  plan?: string;
   metadata?: Record<string, unknown>;
 }): Promise<{ authorizationUrl: string; accessCode: string; reference: string }> {
   const secretKey = getPaystackSecretKey();
@@ -68,6 +72,10 @@ export async function initializePaystackTransaction(params: {
   if (params.subaccount) {
     bodyPayload.subaccount = params.subaccount;
     bodyPayload.bearer = "account";
+  }
+
+  if (params.plan) {
+    bodyPayload.plan = params.plan;
   }
 
   const response = await fetch(`${PAYSTACK_BASE_URL}/transaction/initialize`, {
@@ -289,5 +297,44 @@ export async function createPaystackSubaccount(params: {
 
   return {
     subaccountCode: payload.data.subaccount_code,
+  };
+}
+
+export async function createPaystackPlan(params: {
+  name: string;
+  amountNgn: number;
+  interval?: "monthly";
+}): Promise<{ planCode: string }> {
+  const secretKey = getPaystackSecretKey();
+  if (!secretKey) {
+    throw new Error("PAYSTACK_NOT_CONFIGURED");
+  }
+
+  const response = await fetch(`${PAYSTACK_BASE_URL}/plan`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name: params.name.slice(0, 100),
+      amount: Math.round(params.amountNgn * 100),
+      interval: params.interval ?? "monthly",
+      currency: "NGN",
+    }),
+  });
+
+  const payload = (await response.json()) as {
+    status?: boolean;
+    message?: string;
+    data?: { plan_code?: string };
+  };
+
+  if (!response.ok || !payload.status || !payload.data?.plan_code) {
+    throw new Error(payload.message || "Unable to create Paystack monthly plan.");
+  }
+
+  return {
+    planCode: payload.data.plan_code,
   };
 }

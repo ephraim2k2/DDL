@@ -5,6 +5,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
 import type { AdminDonation } from "@/components/admin/adminMockData";
 import {
+  createPaystackPlan,
   initializePaystackTransaction,
   isPaystackConfigured,
 } from "@/lib/paystack";
@@ -87,6 +88,27 @@ export async function POST(request: Request) {
         ? payoutAccounts.find((a) => a.id === matchedProject.payoutAccountId)
         : undefined) || payoutAccounts.find((a) => a.isDefault);
 
+    const isMonthly = body.frequency === "monthly";
+    let planCode: string | undefined;
+    if (isMonthly) {
+      const planKey = String(Math.round(amount));
+      const existingPlan = db.paystackPlans?.[planKey];
+      if (existingPlan) {
+        planCode = existingPlan;
+      } else {
+        const createdPlan = await createPaystackPlan({
+          name: `DDL Monthly Partner - ₦${Math.round(amount).toLocaleString()}`,
+          amountNgn: amount,
+          interval: "monthly",
+        });
+        planCode = createdPlan.planCode;
+        db.paystackPlans = {
+          ...(db.paystackPlans ?? {}),
+          [planKey]: planCode,
+        };
+      }
+    }
+
     const origin =
       request.headers.get("origin") ||
       process.env.NEXT_PUBLIC_SITE_URL ||
@@ -99,11 +121,12 @@ export async function POST(request: Request) {
       reference: refId,
       callbackUrl,
       subaccount: targetPayoutAccount?.subaccountCode || undefined,
+      plan: planCode,
       metadata: {
         donorName,
         donorPhone: donorPhone || undefined,
         projectTitle,
-        frequency: body.frequency === "monthly" ? "monthly" : "once",
+        frequency: isMonthly ? "monthly" : "once",
         dedication: body.dedication?.trim() || undefined,
         payoutAccountLabel: targetPayoutAccount?.label || undefined,
       },

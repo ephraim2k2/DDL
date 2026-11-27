@@ -60,6 +60,7 @@ export interface PortalDatabase {
   adminAccounts: AdminAccount[];
   payoutAccounts?: PayoutAccount[];
   categories?: string[];
+  paystackPlans?: Record<string, string>;
 }
 
 const DB_DIR = path.join(process.cwd(), "data");
