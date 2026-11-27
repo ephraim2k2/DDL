@@ -28,8 +28,6 @@ interface HeroStorySlide {
   accent: string;
   headline: string;
   subtitle: string;
-  image: string;
-  imageAlt: string;
 }
 
 const HERO_STORY_SLIDES: HeroStorySlide[] = [
@@ -39,9 +37,6 @@ const HERO_STORY_SLIDES: HeroStorySlide[] = [
     headline: "Can Change Lives.",
     subtitle:
       "One act of love can feed a child, heal a mother, and restore a family's hope.",
-    image: "/images/ddl-hero-community.jpg",
-    imageAlt:
-      "Smiling Nigerian women holding clean water filtration buckets provided through Daughters of Divine Love outreach",
   },
   {
     id: "small-gift",
@@ -49,9 +44,6 @@ const HERO_STORY_SLIDES: HeroStorySlide[] = [
     headline: "to Donate.",
     subtitle:
       "What feels small to you can put a warm meal in a child's hands or bring medicine to a rural clinic today.",
-    image: "/images/ddl-hero-children.jpg",
-    imageAlt:
-      "Children smiling at a Daughters of Divine Love school and community outreach",
   },
   {
     id: "miracle",
@@ -59,9 +51,6 @@ const HERO_STORY_SLIDES: HeroStorySlide[] = [
     headline: "Is Someone's Miracle.",
     subtitle:
       "Behind every school desk, hospital bed, and clean well is a compassionate heart who chose to care.",
-    image: "/images/ddl-hospital-visit.jpg",
-    imageAlt:
-      "Sisters of the Daughters of Divine Love comforting patients during a hospital outreach visit",
   },
 ];
 
@@ -147,25 +136,15 @@ export function HeroSection({ onSelectProjectForDonation }: HeroSectionProps) {
           onMouseLeave={() => setHeroPaused(false)}
           className="lg:col-span-6 relative min-h-[360px] lg:min-h-0 flex flex-col justify-between p-6 sm:p-8 lg:p-10 overflow-hidden"
         >
-          {HERO_STORY_SLIDES.map((story, idx) => {
-            const isActive = idx === heroIdx;
-            return (
-              <Image
-                key={story.id}
-                src={story.image}
-                alt={story.imageAlt}
-                fill
-                priority={idx === 0}
-                loading={idx === 0 ? "eager" : "lazy"}
-                aria-hidden={!isActive}
-                data-gsap={idx === 0 ? "hero-ken-burns" : undefined}
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className={`object-cover object-center grayscale contrast-110 transition-opacity duration-700 ease-out will-change-transform ${
-                  isActive ? "opacity-45" : "opacity-0 pointer-events-none"
-                }`}
-              />
-            );
-          })}
+          <Image
+            src="/images/ddl-hero-community.jpg"
+            alt="Smiling Nigerian women holding clean water filtration buckets provided through Daughters of Divine Love outreach"
+            fill
+            priority
+            data-gsap="hero-ken-burns"
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover object-center grayscale contrast-110 opacity-45 will-change-transform"
+          />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111214] via-[#111214]/60 to-[#111214]/40"
