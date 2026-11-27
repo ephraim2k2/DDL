@@ -68,11 +68,12 @@ export async function POST(request: Request) {
       request.url.startsWith("https://") ||
       request.headers.get("x-forwarded-proto") === "https";
 
+    const sessionToken = await signSessionToken(account.id);
     const response = NextResponse.json({
       authenticated: true,
       user: sanitizeAccount(account),
     });
-    response.cookies.set(ADMIN_COOKIE_NAME, signSessionToken(account.id), {
+    response.cookies.set(ADMIN_COOKIE_NAME, sessionToken, {
       httpOnly: true,
       sameSite: "lax",
       secure: isHttps,
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const cookieStore = await cookies();
-  revokeSessionToken(cookieStore.get(ADMIN_COOKIE_NAME)?.value);
+  await revokeSessionToken(cookieStore.get(ADMIN_COOKIE_NAME)?.value);
 
   const response = NextResponse.json({ authenticated: false });
   response.cookies.delete(ADMIN_COOKIE_NAME);
