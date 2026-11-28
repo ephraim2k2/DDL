@@ -76,7 +76,6 @@ export function DonationSection({
   const [donorEmail, setDonorEmail] = useState<string>("");
   const [donorPhone, setDonorPhone] = useState<string>("");
   const [donorAutoFilled, setDonorAutoFilled] = useState<boolean>(false);
-  const [dedication, setDedication] = useState<string>("");
   const fallbackProjects = useSyncExternalStore(
     subscribePortalStore,
     getStoredProjects,
@@ -284,7 +283,6 @@ export function DonationSection({
           donorPhone: donorPhone.trim() || undefined,
           projectTitle,
           frequency,
-          dedication: dedication.trim() || undefined,
           amount: numericAmount,
         }),
       });
@@ -662,28 +660,6 @@ export function DonationSection({
                       </span>
                     </div>
                   </div>
-                </div>
-
-                {/* Optional Prayer Intention / Dedication */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="donor-dedication"
-                    className="block text-sm font-medium text-white"
-                  >
-                    Prayer Intention or Dedication{" "}
-                    <span className="text-xs font-normal text-white/65">
-                      (Optional)
-                    </span>
-                  </label>
-                  <input
-                    id="donor-dedication"
-                    name="dedication"
-                    type="text"
-                    value={dedication}
-                    onChange={(e) => setDedication(e.target.value)}
-                    placeholder="In thanksgiving, or in memory of a loved one"
-                    className="w-full min-h-[48px] rounded-xl border border-white/20 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 focus:border-[#93C5FD] focus:outline-none"
-                  />
                 </div>
 
                 {submitError && (
