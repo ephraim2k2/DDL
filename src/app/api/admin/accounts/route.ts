@@ -5,6 +5,7 @@ import {
   sanitizeAccount,
   verifyPassword,
 } from "@/lib/adminAuth";
+import { recordAuditLog } from "@/lib/auditLog";
 import { readPortalDb, writePortalDb, type AdminAccount } from "@/lib/serverDb";
 
 export async function GET() {
@@ -76,6 +77,13 @@ export async function POST(request: NextRequest) {
 
     db.adminAccounts.push(newAccount);
     await writePortalDb(db);
+    await recordAuditLog({
+      admin: me,
+      action: "admin.create",
+      targetType: "admin_account",
+      targetId: newAccount.id,
+      summary: `Created admin account ${newAccount.email}`,
+    });
 
     return NextResponse.json(
       { account: sanitizeAccount(newAccount) },
@@ -179,6 +187,13 @@ export async function DELETE(request: NextRequest) {
 
   db.adminAccounts = db.adminAccounts.filter((acc) => acc.id !== id);
   await writePortalDb(db);
+  await recordAuditLog({
+    admin: me,
+    action: "admin.delete",
+    targetType: "admin_account",
+    targetId: id,
+    summary: `Deleted admin account ${target.email}`,
+  });
 
   return NextResponse.json({ deletedId: id });
 }

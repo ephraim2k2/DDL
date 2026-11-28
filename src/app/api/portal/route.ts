@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PROJECT_CATEGORIES } from "@/data/ddlData";
 import { requireAdmin } from "@/lib/adminAuth";
+import { recordAuditLog } from "@/lib/auditLog";
 import { getRecentVerifiedDonations } from "@/lib/donationsDb";
 import { readPortalDb, writePortalDb, type PortalDatabase } from "@/lib/serverDb";
 
@@ -87,6 +88,13 @@ export async function PATCH(request: Request) {
     }
 
     await writePortalDb(db);
+    await recordAuditLog({
+      admin: auth.admin,
+      action: "portal.update",
+      targetType: "portal",
+      targetId: "main",
+      summary: `Updated portal fields: ${Object.keys(body).join(", ")}`,
+    });
     return NextResponse.json({
       appeal: db.appeal,
       regions: db.regions,

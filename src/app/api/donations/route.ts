@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { recordAuditLog } from "@/lib/auditLog";
 import {
   insertDonation,
   queryDonations,
@@ -230,6 +231,13 @@ export async function PATCH(request: Request) {
       );
     }
 
+    await recordAuditLog({
+      admin: auth.admin,
+      action: "donation.update",
+      targetType: "donation",
+      targetId: updated.id,
+      summary: `Updated donation ${updated.id} (${updated.status}, receiptSent=${updated.receiptSent})`,
+    });
     return NextResponse.json({ donation: updated });
   } catch {
     return NextResponse.json(

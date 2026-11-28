@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { recordAuditLog } from "@/lib/auditLog";
 import {
   deleteProjectById,
   insertProject,
@@ -52,6 +53,13 @@ export async function POST(request: Request) {
     };
 
     await insertProject(created);
+    await recordAuditLog({
+      admin: auth.admin,
+      action: "project.create",
+      targetType: "project",
+      targetId: created.id,
+      summary: `Created project "${created.title}" (${created.status})`,
+    });
     return NextResponse.json({ project: created }, { status: 201 });
   } catch {
     return NextResponse.json(
@@ -114,6 +122,13 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Project not found." }, { status: 404 });
     }
 
+    await recordAuditLog({
+      admin: auth.admin,
+      action: "project.update",
+      targetType: "project",
+      targetId: updated.id,
+      summary: `Updated project "${updated.title}"`,
+    });
     return NextResponse.json({ project: updated });
   } catch {
     return NextResponse.json(
@@ -142,6 +157,13 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Project not found." }, { status: 404 });
     }
 
+    await recordAuditLog({
+      admin: auth.admin,
+      action: "project.delete",
+      targetType: "project",
+      targetId: id,
+      summary: `Deleted project ${id}`,
+    });
     return NextResponse.json({ deleted: id });
   } catch {
     return NextResponse.json(

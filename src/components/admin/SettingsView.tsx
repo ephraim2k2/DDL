@@ -5,6 +5,7 @@ import type { PayoutAccount } from "./adminMockData";
 import {
   Building2,
   Check,
+  ClipboardList,
   Eye,
   EyeOff,
   KeyRound,
@@ -32,14 +33,45 @@ interface SafeAdminAccount {
   createdAt: string;
 }
 
+interface AuditLogEntry {
+  id: string;
+  actorId: string;
+  actorName: string;
+  actorEmail: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  summary: string;
+  createdAt: string;
+}
+
 export function SettingsView({
   onNotify,
   payoutAccounts: externalPayoutAccounts,
   onPayoutAccountsChange,
 }: SettingsViewProps) {
-  const [activeTab, setActiveTab] = useState<"security" | "payouts" | "portal">(
-    "security"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "security" | "payouts" | "portal" | "audit"
+  >("security");
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== "audit") return;
+    let active = true;
+    fetch("/api/admin/audit?limit=100", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { logs?: AuditLogEntry[] } | null) => {
+        if (active && data?.logs) setAuditLogs(data.logs);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setLoadingAudit(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
 
   // Payout Bank Accounts State
   const [localPayoutAccounts, setLocalPayoutAccounts] = useState<
@@ -477,6 +509,21 @@ export function SettingsView({
         >
           <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Portal &amp; Bank Info</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLoadingAudit(true);
+            setActiveTab("audit");
+          }}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+            activeTab === "audit"
+              ? "bg-[#2DB5E8] text-white"
+              : "text-[#475569] hover:text-[#0F172A]"
+          }`}
+        >
+          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Audit Log</span>
         </button>
       </div>
 
@@ -1236,6 +1283,82 @@ export function SettingsView({
       )}
 
       {/* Delete Account Confirmation Modal (Flat 1px border, NO shadow) */}
+      {activeTab === "audit" && (
+        <div className="rounded-2xl border border-[#DCE3EC] bg-[#FFFFFF] overflow-hidden">
+          <div className="border-b border-[#DCE3EC] px-6 py-4 flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#0F172A]">
+                Admin Activity Audit Log
+              </h2>
+              <p className="text-xs text-[#475569]">
+                Tracks which administrator created, updated, or deleted projects,
+                donations, accounts, or portal settings.
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-[#475569] tabular-nums">
+              {auditLogs.length} recent events
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead className="border-b border-[#DCE3EC] bg-[#FAF8F3] text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                <tr>
+                  <th className="px-5 py-3">When</th>
+                  <th className="px-5 py-3">Admin</th>
+                  <th className="px-5 py-3">Action</th>
+                  <th className="px-5 py-3">Details</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#DCE3EC]">
+                {loadingAudit ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-5 py-8 text-center text-xs text-[#475569]"
+                    >
+                      Loading audit log...
+                    </td>
+                  </tr>
+                ) : auditLogs.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-5 py-8 text-center text-xs text-[#475569]"
+                    >
+                      No admin activity recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  auditLogs.map((entry) => (
+                    <tr key={entry.id} className="hover:bg-[#FAF8F3]/60">
+                      <td className="px-5 py-3 whitespace-nowrap text-xs text-[#475569] tabular-nums">
+                        {new Date(entry.createdAt).toLocaleString()}
+                      </td>
+                      <td className="px-5 py-3">
+                        <p className="font-semibold text-[#0F172A]">
+                          {entry.actorName}
+                        </p>
+                        <p className="text-[11px] text-[#64748B]">
+                          {entry.actorEmail}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        <span className="inline-flex rounded-full border border-[#DCE3EC] bg-[#FAF8F3] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A]">
+                          {entry.action}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-[#334155]">
+                        {entry.summary}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {accountToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div

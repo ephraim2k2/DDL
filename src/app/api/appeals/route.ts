@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { recordAuditLog } from "@/lib/auditLog";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
 
 export async function GET() {
@@ -39,6 +40,13 @@ export async function PATCH(request: Request) {
     };
 
     await writePortalDb(db);
+    await recordAuditLog({
+      admin: auth.admin,
+      action: "appeal.update",
+      targetType: "appeal",
+      targetId: "main",
+      summary: `Updated urgent appeal "${db.appeal.title}"`,
+    });
     return NextResponse.json({ appeal: db.appeal });
   } catch {
     return NextResponse.json(

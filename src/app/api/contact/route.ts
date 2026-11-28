@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { recordAuditLog } from "@/lib/auditLog";
 import {
   insertInquiry,
   listInquiries,
@@ -107,6 +108,13 @@ export async function PATCH(request: Request) {
       );
     }
 
+    await recordAuditLog({
+      admin: auth.admin,
+      action: "inquiry.update",
+      targetType: "inquiry",
+      targetId: inquiry.id,
+      summary: `Marked inquiry ${inquiry.id} as ${inquiry.status}`,
+    });
     return NextResponse.json({ inquiry });
   } catch {
     return NextResponse.json(
