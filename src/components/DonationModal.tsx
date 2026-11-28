@@ -292,43 +292,43 @@ export function DonationModal({
         onClose();
       }}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="ddl-donation-dialog m-auto w-[min(94vw,640px)] max-h-[90svh] rounded-2xl border border-white/15 bg-[#18191B] p-0 text-white shadow-2xl"
+      className="ddl-donation-dialog mt-auto mb-0 mx-auto sm:m-auto w-full max-w-full sm:w-[min(94vw,640px)] max-h-[92dvh] sm:max-h-[90svh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border border-white/15 bg-[#18191B] p-0 text-white shadow-2xl"
     >
-      <div className="p-6 sm:p-8 space-y-5">
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2DB5E8]">
-              Daughters of Divine Love
-            </p>
-            <h1
-              id={titleId}
-              className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-white"
-            >
-              Make a Donation
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close donation dialog"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white/80 hover:bg-white/15 hover:text-white transition-colors"
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/10 bg-[#18191B] px-4 py-3.5 sm:px-8 sm:py-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2DB5E8]">
+            Daughters of Divine Love
+          </p>
+          <h1
+            id={titleId}
+            className="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold tracking-tight text-white"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+            Make a Donation
+          </h1>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close donation dialog"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white/80 hover:bg-white/15 hover:text-white transition-colors"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="px-4 py-4 sm:px-8 sm:py-6">
+        <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
           {/* Giving Frequency */}
           <fieldset className="space-y-2">
             <legend className="text-xs font-semibold uppercase tracking-wider text-white/75">
               Giving Frequency
             </legend>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 aria-pressed={frequency === "once"}
                 onClick={() => setFrequency("once")}
-                className={`min-h-[42px] rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${
                   frequency === "once"
                     ? "border-[#2DB5E8] bg-[#2DB5E8] text-white"
                     : "border-white/15 bg-white/5 text-white/75 hover:border-white/35"
@@ -340,7 +340,7 @@ export function DonationModal({
                 type="button"
                 aria-pressed={frequency === "monthly"}
                 onClick={() => setFrequency("monthly")}
-                className={`min-h-[42px] rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${
                   frequency === "monthly"
                     ? "border-[#2DB5E8] bg-[#2DB5E8] text-white"
                     : "border-white/15 bg-white/5 text-white/75 hover:border-white/35"
@@ -379,7 +379,7 @@ export function DonationModal({
             <legend className="text-sm font-medium text-white">
               Select Amount (NGN)
             </legend>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {NGN_PRESETS.map((preset) => {
                 const isSelected = Number(amount) === preset;
                 return (
@@ -440,7 +440,6 @@ export function DonationModal({
               required
               minLength={10}
               autoComplete="tel"
-              autoFocus
               value={donorPhone}
               onChange={(e) => handleDonorPhoneChange(e.target.value)}
               placeholder="+234 803 000 0000"

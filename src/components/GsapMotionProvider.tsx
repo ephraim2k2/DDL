@@ -21,19 +21,18 @@ export function GsapMotionProvider({ children }: GsapMotionProviderProps) {
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const ctx = gsap.context(() => {
-        // 1. Hero entrance stagger (timed right as the logo loader fades out)
+        // 1. Hero entrance stagger (fast, never blocks visibility)
         const heroItems = gsap.utils.toArray<HTMLElement>(
           "[data-gsap='hero-stagger']"
         );
         if (heroItems.length > 0) {
           gsap.from(heroItems, {
-            y: 24,
-            opacity: 0,
-            duration: 0.75,
-            stagger: 0.1,
-            delay: 0.95,
+            y: 16,
+            duration: 0.55,
+            stagger: 0.08,
+            delay: 0.05,
             ease: "power3.out",
-            clearProps: "transform,opacity",
+            clearProps: "transform",
           });
         }
 
@@ -57,26 +56,25 @@ export function GsapMotionProvider({ children }: GsapMotionProviderProps) {
           );
         }
 
-        // 2. Section scroll reveals (play once and stay visible)
+        // 2. Section scroll reveals (subtle motion only — never hide at opacity: 0)
         const revealEls = gsap.utils.toArray<HTMLElement>(
           "[data-gsap='reveal']"
         );
         revealEls.forEach((el) => {
           gsap.from(el, {
-            y: 24,
-            opacity: 0,
-            duration: 0.65,
+            y: 16,
+            duration: 0.55,
             ease: "power2.out",
-            clearProps: "transform,opacity",
+            clearProps: "transform",
             scrollTrigger: {
               trigger: el,
-              start: "top 88%",
+              start: "top 92%",
               once: true,
             },
           });
         });
 
-        // 3. Staggered card / list groups (play once and stay visible)
+        // 3. Staggered card / list groups (subtle motion only — never hide at opacity: 0)
         const staggerGroups = gsap.utils.toArray<HTMLElement>(
           "[data-gsap='stagger-group']"
         );
@@ -87,15 +85,14 @@ export function GsapMotionProvider({ children }: GsapMotionProviderProps) {
           if (items.length === 0) return;
 
           gsap.from(items, {
-            y: 20,
-            opacity: 0,
-            duration: 0.55,
-            stagger: 0.08,
+            y: 14,
+            duration: 0.45,
+            stagger: 0.06,
             ease: "power2.out",
-            clearProps: "transform,opacity",
+            clearProps: "transform",
             scrollTrigger: {
               trigger: group,
-              start: "top 88%",
+              start: "top 92%",
               once: true,
             },
           });

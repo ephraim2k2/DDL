@@ -1,42 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { GsapMotionProvider } from "@/components/GsapMotionProvider";
 import { DonationModal } from "@/components/DonationModal";
-
-const UrgentAppealBanner = dynamic(() =>
-  import("@/components/UrgentAppealBanner").then((m) => m.UrgentAppealBanner)
-);
-const ImpactStrip = dynamic(() =>
-  import("@/components/ImpactStrip").then((m) => m.ImpactStrip)
-);
-const ProjectsPortfolio = dynamic(() =>
-  import("@/components/ProjectsPortfolio").then((m) => m.ProjectsPortfolio)
-);
-const AboutStatements = dynamic(() =>
-  import("@/components/AboutStatements").then((m) => m.AboutStatements)
-);
-const HeritageTimeline = dynamic(() =>
-  import("@/components/HeritageTimeline").then((m) => m.HeritageTimeline)
-);
-const RegionsDirectory = dynamic(() =>
-  import("@/components/RegionsDirectory").then((m) => m.RegionsDirectory)
-);
-const DonationSection = dynamic(() =>
-  import("@/components/DonationSection").then((m) => m.DonationSection)
-);
-const NewsPrayersFaq = dynamic(() =>
-  import("@/components/NewsPrayersFaq").then((m) => m.NewsPrayersFaq)
-);
-const ContactSection = dynamic(() =>
-  import("@/components/ContactSection").then((m) => m.ContactSection)
-);
-const Footer = dynamic(() =>
-  import("@/components/Footer").then((m) => m.Footer)
-);
+import { UrgentAppealBanner } from "@/components/UrgentAppealBanner";
+import { ImpactStrip } from "@/components/ImpactStrip";
+import { ProjectsPortfolio } from "@/components/ProjectsPortfolio";
+import { AboutStatements } from "@/components/AboutStatements";
+import { HeritageTimeline } from "@/components/HeritageTimeline";
+import { RegionsDirectory } from "@/components/RegionsDirectory";
+import { DonationSection } from "@/components/DonationSection";
+import { NewsPrayersFaq } from "@/components/NewsPrayersFaq";
+import { ContactSection } from "@/components/ContactSection";
+import { Footer } from "@/components/Footer";
 
 export default function HomePage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
