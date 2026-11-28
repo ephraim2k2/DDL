@@ -6,6 +6,7 @@ import {
   queryDonations,
   updateDonationById,
 } from "@/lib/donationsDb";
+import { reportError } from "@/lib/monitoring";
 import { findProjectByTitle } from "@/lib/projectsDb";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
@@ -189,7 +190,10 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      await reportError("donation-init", error);
+    }
     return NextResponse.json(
       { error: "Unable to initialize donation. Please try again." },
       { status: 400 }

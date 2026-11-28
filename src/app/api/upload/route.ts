@@ -4,6 +4,7 @@ import path from "node:path";
 import { neon } from "@neondatabase/serverless";
 import { put } from "@vercel/blob";
 import { requireAdmin } from "@/lib/adminAuth";
+import { reportError } from "@/lib/monitoring";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 function getNeonSql() {
@@ -261,7 +262,8 @@ export async function POST(request: NextRequest) {
       { url: `/api/upload?file=${encodeURIComponent(filename)}` },
       { status: 201 }
     );
-  } catch {
+  } catch (error) {
+    await reportError("image-upload", error);
     return NextResponse.json(
       { error: "Failed to upload image." },
       { status: 500 }
