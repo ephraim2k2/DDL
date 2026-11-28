@@ -124,7 +124,7 @@ export function AboutStatements() {
                     <p className="text-xs font-bold uppercase tracking-wider text-[#004080]">
                       {item.label}
                     </p>
-                    <blockquote className="mt-4 font-serif text-lg sm:text-xl leading-relaxed text-[#111214]">
+                    <blockquote className="mt-4 font-serif text-sm leading-relaxed text-[#111214]">
                       {item.text}
                     </blockquote>
                   </div>
@@ -152,7 +152,7 @@ export function AboutStatements() {
                     <p className="text-xs font-bold uppercase tracking-wider text-[#004080]">
                       {item.label}
                     </p>
-                    <blockquote className="mt-4 font-serif text-xl sm:text-2xl leading-relaxed text-[#111214]">
+                    <blockquote className="mt-4 font-serif text-sm leading-relaxed text-[#111214]">
                       {item.text}
                     </blockquote>
                   </div>
