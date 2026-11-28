@@ -44,11 +44,11 @@ export async function POST(request: NextRequest) {
     const email = body.email?.trim().toLowerCase() ?? "";
     const password = body.password?.trim() ?? "";
 
-    if (!name || !email || password.length < 10) {
+    if (!name || !email || password.length < 12 || password.toLowerCase() === "ddl1969") {
       return NextResponse.json(
         {
           error:
-            "Full name, valid email, and a password of at least 10 characters are required.",
+            "Full name, valid email, and a strong password of at least 12 characters are required.",
         },
         { status: 400 }
       );
@@ -112,20 +112,21 @@ export async function PATCH(request: NextRequest) {
     const currentPassword = body.currentPassword?.trim() ?? "";
     const newPassword = body.newPassword?.trim() ?? "";
 
-    if (!currentPassword || newPassword.length < 10) {
+    if (
+      !currentPassword ||
+      newPassword.length < 12 ||
+      newPassword.toLowerCase() === "ddl1969"
+    ) {
       return NextResponse.json(
         {
           error:
-            "Current password and a new password of at least 10 characters are required.",
+            "Current password and a strong new password of at least 12 characters are required.",
         },
         { status: 400 }
       );
     }
 
-    const currentValid =
-      verifyPassword(currentPassword, me.passwordHash) ||
-      (me.id === "admin-owner" &&
-        verifyPassword(currentPassword.toUpperCase(), me.passwordHash));
+    const currentValid = verifyPassword(currentPassword, me.passwordHash);
 
     if (!currentValid) {
       return NextResponse.json(

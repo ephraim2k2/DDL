@@ -70,7 +70,12 @@ function createDefaultOwnerAccount(): AdminAccount {
   const email = (process.env.ADMIN_EMAIL || "ddldevoff@gmail.com")
     .trim()
     .toLowerCase();
-  const password = process.env.ADMIN_PASSCODE || "DDL1969";
+  const envPasscode = process.env.ADMIN_PASSCODE?.trim();
+  const password =
+    envPasscode ||
+    (process.env.NODE_ENV === "production"
+      ? crypto.randomBytes(24).toString("hex")
+      : "DDL1969");
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(password, salt, 64).toString("hex");
   return {

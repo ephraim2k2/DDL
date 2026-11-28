@@ -46,16 +46,20 @@ export async function POST(request: Request) {
       );
     }
 
+    const accountLimited = await checkRateLimit(
+      `auth-acct:${email}`,
+      10,
+      15 * 60 * 1000
+    );
+    if (accountLimited) return accountLimited;
+
     const db = await readPortalDb();
     const account = db.adminAccounts.find(
       (acc) => acc.email.toLowerCase() === email
     );
 
     const passwordValid =
-      account !== undefined &&
-      (verifyPassword(password, account.passwordHash) ||
-        (account.id === "admin-owner" &&
-          verifyPassword(password.toUpperCase(), account.passwordHash)));
+      account !== undefined && verifyPassword(password, account.passwordHash);
 
     if (!account || !passwordValid) {
       return NextResponse.json(
