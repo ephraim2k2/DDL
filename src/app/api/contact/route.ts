@@ -1,18 +1,20 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import {
-  readPortalDb,
-  writePortalDb,
-  type PortalContactInquiry,
-} from "@/lib/serverDb";
+  insertInquiry,
+  listInquiries,
+  updateInquiryStatus,
+} from "@/lib/inquiriesDb";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import type { PortalContactInquiry } from "@/lib/serverDb";
 
 export async function GET() {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
 
-  const db = await readPortalDb();
-  return NextResponse.json({ inquiries: db.inquiries });
+  const inquiries = await listInquiries();
+  return NextResponse.json({ inquiries });
 }
 
 export async function POST(request: Request) {
@@ -56,7 +58,7 @@ export async function POST(request: Request) {
     }
 
     const inquiry: PortalContactInquiry = {
-      id: `INQ-${Date.now()}`,
+      id: `INQ-${crypto.randomBytes(6).toString("hex").toUpperCase()}`,
       name,
       email,
       phone: phone || undefined,
@@ -70,10 +72,7 @@ export async function POST(request: Request) {
       }),
     };
 
-    const db = await readPortalDb();
-    db.inquiries = [inquiry, ...db.inquiries];
-    await writePortalDb(db);
-
+    await insertInquiry(inquiry);
     return NextResponse.json({ inquiry }, { status: 201 });
   } catch {
     return NextResponse.json(
@@ -100,18 +99,15 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const db = await readPortalDb();
-    const idx = db.inquiries.findIndex((i) => i.id === body.id);
-    if (idx === -1) {
+    const inquiry = await updateInquiryStatus(body.id, body.status);
+    if (!inquiry) {
       return NextResponse.json(
         { error: "Inquiry not found." },
         { status: 404 }
       );
     }
 
-    db.inquiries[idx].status = body.status;
-    await writePortalDb(db);
-    return NextResponse.json({ inquiry: db.inquiries[idx] });
+    return NextResponse.json({ inquiry });
   } catch {
     return NextResponse.json(
       { error: "Invalid update payload." },
