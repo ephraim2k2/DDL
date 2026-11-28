@@ -1,10 +1,38 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+const MUTATING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
+
+function isSameOriginApiMutation(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  const secFetchSite = request.headers.get("sec-fetch-site");
+
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+    return false;
+  }
+
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host;
+      const requestHost =
+        request.headers.get("x-forwarded-host") || request.headers.get("host");
+      if (requestHost && originHost !== requestHost) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 /**
  * 1. Blocks HTTP access to any dotfile or hidden path segment (e.g. /.env, /.git).
- * 2. Generates a per-request cryptographic nonce and enforces a strict
- *    Content-Security-Policy (no 'unsafe-inline' or 'unsafe-eval' for scripts in production).
+ * 2. Enforces same-origin CSRF protection on mutating /api/* routes
+ *    (excluding /api/webhooks/paystack which verifies HMAC-SHA512 signatures).
+ * 3. Generates a per-request cryptographic nonce and enforces a strict
+ *    Content-Security-Policy on page routes.
  */
 export function proxy(request: NextRequest) {
   let pathname = request.nextUrl.pathname;
@@ -19,6 +47,20 @@ export function proxy(request: NextRequest) {
 
   if (hasDotSegment || /(?:^|\/)\.env(?:\.|$)/i.test(pathname)) {
     return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  if (pathname.startsWith("/api/")) {
+    if (
+      MUTATING_METHODS.has(request.method) &&
+      pathname !== "/api/webhooks/paystack" &&
+      !isSameOriginApiMutation(request)
+    ) {
+      return NextResponse.json(
+        { error: "Cross-origin API mutation blocked." },
+        { status: 403 }
+      );
+    }
+    return NextResponse.next();
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -55,7 +97,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
+      source: "/((?!_next/static|_next/image|favicon.ico).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
