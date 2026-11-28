@@ -432,14 +432,16 @@ export function DonationModal({
               className="block text-sm font-medium text-white"
             >
               WhatsApp / Phone Number{" "}
-              <span className="text-xs font-normal text-white/65">
-                (Optional — auto-fills your details if you&apos;ve donated before)
+              <span aria-hidden="true" className="text-[#93C5FD]">
+                *
               </span>
             </label>
             <input
               id={phoneInputId}
               name="donorPhone"
               type="tel"
+              required
+              minLength={10}
               autoComplete="tel"
               autoFocus
               value={donorPhone}

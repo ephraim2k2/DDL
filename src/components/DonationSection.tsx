@@ -573,19 +573,21 @@ export function DonationSection({
                     className="block text-sm font-medium text-white"
                   >
                     WhatsApp / Phone Number{" "}
-                    <span className="text-xs font-normal text-white/65">
-                      (Optional — auto-fills your details if you&apos;ve donated before)
+                    <span aria-hidden="true" className="text-[#93C5FD]">
+                      *
                     </span>
                   </label>
                   <input
                     id="donor-phone"
                     name="donorPhone"
                     type="tel"
+                    required
+                    minLength={10}
                     autoComplete="tel"
                     value={donorPhone}
                     onChange={(e) => handleDonorPhoneChange(e.target.value)}
                     placeholder="+234 803 000 0000"
-                    className="w-full min-h-[48px] rounded-xl border border-white/20 bg-white/5 px-3.5 py-2.5 text-base text-white placeholder:text-white/45 focus:border-[#93C5FD] focus:outline-none"
+                    className="ddl-input w-full min-h-[48px] rounded-xl border border-white/20 bg-white/5 px-3.5 py-2.5 text-base text-white placeholder:text-white/45 focus:border-[#93C5FD] focus:outline-none"
                   />
                   {donorAutoFilled && (
                     <p className="text-xs text-[#93C5FD]">

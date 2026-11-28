@@ -62,6 +62,7 @@ export async function POST(request: Request) {
     const donorPhone = body.donorPhone
       ? body.donorPhone.replace(/[^\d+\s()-]/g, "").trim().slice(0, 30)
       : "";
+    const phoneDigits = donorPhone.replace(/\D/g, "");
     const amount = Number(body.amount);
 
     if (
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
       !donorEmail ||
       donorEmail.length > 180 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail) ||
+      phoneDigits.length < 10 ||
       !Number.isFinite(amount) ||
       amount < 100 ||
       amount > 100_000_000
@@ -77,7 +79,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Valid donor name, email address, and NGN amount (₦100 – ₦100,000,000) are required.",
+            "Valid phone number, donor name, email address, and NGN amount (₦100 – ₦100,000,000) are required.",
         },
         { status: 400 }
       );
