@@ -553,17 +553,38 @@ export function DonationsLedgerView({
           <button
             type="button"
             role="menuitem"
-            onClick={() => {
-              onSendReceipt(activeMenuDonation.id);
+            onClick={async () => {
+              const target = activeMenuDonation;
               setOpenMenu(null);
+              try {
+                const res = await fetch("/api/donations/email", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: target.id }),
+                });
+                const data = (await res.json()) as {
+                  sent?: boolean;
+                  mailtoUrl?: string;
+                };
+                if (res.ok && data.sent) {
+                  onSendReceipt(target.id);
+                  return;
+                }
+                if (data.mailtoUrl) {
+                  window.location.href = data.mailtoUrl;
+                }
+              } catch {
+                // Fallback to marking receipt sent
+              }
+              onSendReceipt(target.id);
             }}
             className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-[#0F172A] hover:bg-[#FAF8F3]"
           >
             <Mail className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
             <span>
               {activeMenuDonation.receiptSent
-                ? "Receipt Sent"
-                : "Generate & Email Receipt"}
+                ? "Resend Email Receipt"
+                : "Send Email Receipt"}
             </span>
           </button>
         </div>

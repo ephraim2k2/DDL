@@ -6,6 +6,7 @@ import {
   markDonationVerifiedAtomic,
   updateDonationById,
 } from "@/lib/donationsDb";
+import { isEmailConfigured, sendDonationReceiptEmail } from "@/lib/email";
 import {
   mapPaystackChannel,
   type PaystackTransactionData,
@@ -114,6 +115,13 @@ export async function finalizePaystackDonation(
         : {}),
     };
 
+    if (renewal.donorEmail && isEmailConfigured()) {
+      const emailResult = await sendDonationReceiptEmail(renewal);
+      if (emailResult.sent) {
+        renewal.receiptSent = true;
+      }
+    }
+
     if (renewal.donorPhone && isWhatsAppConfigured()) {
       const waResult = await sendWhatsAppReceipt(renewal);
       if (waResult.sent) {
@@ -148,12 +156,25 @@ export async function finalizePaystackDonation(
 
     await creditProjectRaisedAtomic(existing.projectTitle, existing.amount);
 
+    let receiptDelivered = false;
+
+    if (updated.donorEmail && isEmailConfigured()) {
+      const emailResult = await sendDonationReceiptEmail(updated);
+      if (emailResult.sent) {
+        receiptDelivered = true;
+      }
+    }
+
     if (updated.donorPhone && isWhatsAppConfigured()) {
       const waResult = await sendWhatsAppReceipt(updated);
       if (waResult.sent) {
-        updated.receiptSent = true;
-        await updateDonationById(reference, { receiptSent: true });
+        receiptDelivered = true;
       }
+    }
+
+    if (receiptDelivered) {
+      updated.receiptSent = true;
+      await updateDonationById(reference, { receiptSent: true });
     }
 
     return { ok: true, statusCode: 200, donation: updated };
