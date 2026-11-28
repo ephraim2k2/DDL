@@ -4,8 +4,6 @@ const nextConfig: NextConfig = {
   /* config options here */
   poweredByHeader: false,
   devIndicators: false,
-  cacheComponents: true,
-  partialPrefetching: true,
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
