@@ -68,7 +68,7 @@ export function RegionsDirectory() {
           >
             12 Regions Across 15 Countries of Mission
           </h2>
-          <p className="text-sm sm:text-base leading-relaxed text-white/70">
+          <p className="text-sm leading-relaxed text-white/70">
             Select any region below to view provincial headquarters and
             secretariat details.
           </p>
@@ -99,7 +99,7 @@ export function RegionsDirectory() {
                   aria-hidden="true"
                 />
               </summary>
-              <div className="border-t border-white/10 bg-[#111214]/60 px-5 py-4 text-xs leading-relaxed text-white/75 space-y-2">
+              <div className="border-t border-white/10 bg-[#111214]/60 px-5 py-4 text-sm leading-relaxed text-white/75 space-y-2">
                 <p>
                   <strong className="font-semibold text-white">
                     Region Group:

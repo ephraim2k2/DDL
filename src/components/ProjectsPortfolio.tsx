@@ -123,7 +123,7 @@ export function ProjectsPortfolio({
           >
             Transforming Lives Across Core Ministries
           </h2>
-          <p className="text-sm sm:text-base leading-relaxed text-[#525866]">
+          <p className="text-sm leading-relaxed text-[#525866]">
             Explore active initiatives coordinated by the DDL Development
             Office, Nigeria. Select any category below to filter projects.
           </p>

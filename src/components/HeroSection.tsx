@@ -199,7 +199,7 @@ export function HeroSection({
                       {story.headline}
                     </HeadingTag>
 
-                    <p className="max-w-md text-sm sm:text-base leading-relaxed text-white/85">
+                    <p className="max-w-md text-sm leading-relaxed text-white/85">
                       {story.subtitle}
                     </p>
                   </div>
@@ -310,7 +310,7 @@ export function HeroSection({
                 <h2 className="truncate text-lg sm:text-xl font-bold leading-snug text-white">
                   {currentSlide.title}
                 </h2>
-                <p className="min-h-[2.75em] text-xs sm:text-sm leading-snug text-white/80 line-clamp-2">
+                <p className="min-h-[2.75em] text-sm leading-snug text-white/80 line-clamp-2">
                   {currentSlide.summary || ""}
                 </p>
               </div>

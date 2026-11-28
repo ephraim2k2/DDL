@@ -73,7 +73,7 @@ export function ImpactStrip({ onDonateClick }: { onDonateClick?: () => void }) {
                   {metric.label}
                 </p>
               </div>
-              <p className="mt-4 text-xs sm:text-sm leading-relaxed text-[#525866]">
+              <p className="mt-4 text-sm leading-relaxed text-[#525866]">
                 {metric.detail}
               </p>
             </div>
@@ -104,7 +104,7 @@ export function ImpactStrip({ onDonateClick }: { onDonateClick?: () => void }) {
                   <h4 className="text-xs font-bold text-[#002B5C]">
                     {note.title}
                   </h4>
-                  <p className="text-xs leading-relaxed text-[#525866]">
+                  <p className="text-sm leading-relaxed text-[#525866]">
                     {note.description}
                   </p>
                 </div>

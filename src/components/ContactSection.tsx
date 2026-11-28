@@ -110,7 +110,7 @@ export function ContactSection() {
               >
                 Contact the Development Office, Nigeria
               </h2>
-              <p className="text-sm sm:text-base leading-relaxed text-[#546159]">
+              <p className="text-sm leading-relaxed text-[#546159]">
                 Reach out to our Enugu secretariat for project partnerships,
                 official donation acknowledgments, or to arrange a visit to our
                 schools, clinics, and communities.

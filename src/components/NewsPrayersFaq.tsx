@@ -35,7 +35,7 @@ export function NewsPrayersFaq() {
                 world.”
               </blockquote>
 
-              <div className="border-t border-[#E5E7EB] pt-4 text-xs leading-relaxed text-[#525866] space-y-1.5">
+              <div className="border-t border-[#E5E7EB] pt-4 text-sm leading-relaxed text-[#525866] space-y-1.5">
                 <p className="font-semibold text-[#111214]">
                   July 16 Foundation Day &amp; Monthly Dispatches
                 </p>

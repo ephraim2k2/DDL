@@ -45,7 +45,7 @@ export function HeritageTimeline() {
           >
             From Ukpor in 1969 to a Global Mission
           </h2>
-          <p className="text-sm sm:text-base leading-relaxed text-[#525866]">
+          <p className="text-sm leading-relaxed text-[#525866]">
             Born amidst the humanitarian trials of the Nigeria-Biafra war, the
             Daughters of Divine Love have grown through faith, resilience, and
             steadfast stewardship.
@@ -162,7 +162,7 @@ export function HeritageTimeline() {
                       <h3 className="text-base sm:text-lg font-bold tracking-tight text-[#111214]">
                         {milestone.title}
                       </h3>
-                      <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[#525866]">
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#525866]">
                         {milestone.description}
                       </p>
                     </div>
@@ -227,7 +227,7 @@ export function HeritageTimeline() {
                   </div>
                 </dl>
 
-                <p className="text-xs sm:text-sm leading-relaxed text-[#525866] border-t border-[#E5E7EB] pt-4">
+                <p className="text-sm leading-relaxed text-[#525866] border-t border-[#E5E7EB] pt-4">
                   Founded the Daughters of Divine Love on July 16, 1969, in
                   refugee conditions at Ukpor, Anambra State, instilling a
                   spirit of compassionate service and total trust in Divine

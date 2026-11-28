@@ -343,7 +343,7 @@ export function DonationSection({
           >
             Support Our Apostolic Works in Nigeria &amp; Beyond
           </h2>
-          <p className="text-sm sm:text-base leading-relaxed text-white/75">
+          <p className="text-sm leading-relaxed text-white/75">
             Select a ministry, choose your donation amount, and complete your
             gift securely online.
           </p>
@@ -418,7 +418,7 @@ export function DonationSection({
                   </div>
                 </dl>
 
-                <p className="text-xs sm:text-sm leading-relaxed text-white/80">
+                <p className="text-sm leading-relaxed text-white/80">
                   Your payment has been confirmed and recorded in the
                   Development Office ledger under reference{" "}
                   <strong className="text-white">{confirmation.refId}</strong>.
@@ -718,7 +718,7 @@ export function DonationSection({
                     <p className="font-semibold text-[#0F172A]">
                       Card, Instant Transfer &amp; USSD
                     </p>
-                    <p className="mt-0.5 text-xs sm:text-sm leading-relaxed">
+                    <p className="mt-0.5 text-sm leading-relaxed">
                       All online donations are processed through an encrypted,
                       PCI-DSS compliant checkout so card details never touch our
                       servers.
@@ -735,7 +735,7 @@ export function DonationSection({
                     <p className="font-semibold text-[#0F172A]">
                       Automatic Verification &amp; Audit Trail
                     </p>
-                    <p className="mt-0.5 text-xs sm:text-sm leading-relaxed">
+                    <p className="mt-0.5 text-sm leading-relaxed">
                       Every transaction is verified server-side before being
                       marked Verified in our Development Office ledger.
                     </p>
