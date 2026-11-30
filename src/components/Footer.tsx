@@ -125,6 +125,14 @@ export function Footer({ onDonateClick }: { onDonateClick?: () => void }) {
               </li>
               <li>
                 <Link
+                  href="/privacy"
+                  className="hover:text-white transition-colors"
+                >
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/admin"
                   className="hover:text-white transition-colors"
                 >
@@ -198,13 +206,21 @@ export function Footer({ onDonateClick }: { onDonateClick?: () => void }) {
             © 2026 Daughters of Divine Love Congregation &amp; Development
             Office, Nigeria.
           </p>
-          <a
-            href="#home"
-            className="inline-flex items-center gap-1.5 text-white/80 hover:text-white transition-colors"
-          >
-            <span>Back to top</span>
-            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/privacy"
+              className="text-white/80 hover:text-white transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <a
+              href="#home"
+              className="inline-flex items-center gap-1.5 text-white/80 hover:text-white transition-colors"
+            >
+              <span>Back to top</span>
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
     </footer>
