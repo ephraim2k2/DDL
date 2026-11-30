@@ -1,15 +1,9 @@
-import { neon } from "@neondatabase/serverless";
+import { getNeonSql } from "@/lib/db";
 
 const MAX_MESSAGE_CHARS = 1000;
 const MAX_STACK_CHARS = 4000;
 const ALERT_DEDUPE_MINUTES = 10;
 const RETENTION_DAYS = 30;
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 let errorLogsTableReady: Promise<void> | null = null;
 

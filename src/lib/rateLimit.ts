@@ -1,13 +1,7 @@
-import { neon } from "@neondatabase/serverless";
 import { NextResponse } from "next/server";
+import { getNeonSql } from "@/lib/db";
 
 const buckets = new Map<string, number[]>();
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 let rateLimitTableReady: Promise<void> | null = null;
 

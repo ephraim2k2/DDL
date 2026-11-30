@@ -1,19 +1,13 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { neon } from "@neondatabase/serverless";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getNeonSql } from "@/lib/db";
 import { readPortalDb, type AdminAccount } from "@/lib/serverDb";
 
 export const ADMIN_COOKIE_NAME = "ddl_admin_session";
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString("hex");
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 let cachedDbSecret: string | null = null;
 let secretPromise: Promise<string> | null = null;

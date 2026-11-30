@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import crypto from "node:crypto";
 import path from "path";
-import { neon } from "@neondatabase/serverless";
+import { getNeonSql } from "@/lib/db";
 import {
   INITIAL_ADMIN_FAQS,
   INITIAL_ADMIN_PROJECTS,
@@ -125,12 +125,6 @@ function enqueueDbOp<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 let neonTableReady = false;
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 async function ensureNeonTable() {
   const sql = getNeonSql();

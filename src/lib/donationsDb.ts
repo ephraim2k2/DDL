@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
 import type { AdminDonation } from "@/components/admin/adminMockData";
+import { getNeonSql } from "@/lib/db";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
 
 export interface DonationStats {
@@ -34,12 +34,6 @@ export function normalizePhoneDigits(phone?: string): string {
     return digits.slice(1);
   }
   return digits;
-}
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
 }
 
 let donationsTableReady: Promise<void> | null = null;

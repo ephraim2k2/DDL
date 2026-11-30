@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { neon } from "@neondatabase/serverless";
+import { getNeonSql } from "@/lib/db";
 import type { AdminAccount } from "@/lib/serverDb";
 
 export interface AuditLogEntry {
@@ -17,12 +17,6 @@ export interface AuditLogEntry {
 }
 
 const AUDIT_FILE = path.join(process.cwd(), "data", "audit-logs.json");
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 let auditTableReady: Promise<void> | null = null;
 

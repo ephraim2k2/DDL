@@ -1,12 +1,6 @@
-import { neon } from "@neondatabase/serverless";
 import type { AdminProject } from "@/components/admin/adminMockData";
+import { getNeonSql } from "@/lib/db";
 import { readPortalDb, writePortalDb } from "@/lib/serverDb";
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 let projectsTableReady: Promise<void> | null = null;
 

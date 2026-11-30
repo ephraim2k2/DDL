@@ -1,15 +1,9 @@
-import { neon } from "@neondatabase/serverless";
+import { getNeonSql } from "@/lib/db";
 import {
   readPortalDb,
   writePortalDb,
   type PortalContactInquiry,
 } from "@/lib/serverDb";
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 let inquiriesTableReady: Promise<void> | null = null;
 

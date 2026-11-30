@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
 import { connection, NextResponse } from "next/server";
+import { getNeonSql } from "@/lib/db";
 import { reportError } from "@/lib/monitoring";
 import { isPaystackConfigured } from "@/lib/paystack";
 import { readPortalDb } from "@/lib/serverDb";
@@ -17,9 +17,9 @@ export async function GET() {
   let dbOk = false;
 
   try {
-    const url = process.env.DATABASE_URL?.trim();
-    if (url) {
-      await neon(url)`SELECT 1`;
+    const sql = getNeonSql();
+    if (sql) {
+      await sql`SELECT 1`;
     } else {
       await readPortalDb();
     }

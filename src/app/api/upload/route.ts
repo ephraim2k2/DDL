@@ -1,17 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { neon } from "@neondatabase/serverless";
 import { put } from "@vercel/blob";
 import { requireAdmin } from "@/lib/adminAuth";
+import { getNeonSql } from "@/lib/db";
 import { reportError } from "@/lib/monitoring";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
-
-function getNeonSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return null;
-  return neon(url);
-}
 
 let uploadsTableReady: Promise<void> | null = null;
 
